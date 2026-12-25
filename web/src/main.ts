@@ -150,7 +150,7 @@ const STEPS: Step[] = [
   },
   {
     button: "Take the tokens back",
-    hint: "Now play the company that made the tokens. Try to take them back from both lenders.",
+    hint: "Both lenders paid out $700 and hold 1,000 tokens. You're the company. Try to take the tokens back.",
     busy: "Trying to take both back…",
     async run() {
       const { tx, balances } = await playback.seize();
@@ -190,7 +190,7 @@ function showStep() {
   hint.textContent = step?.hint ?? "One lender lost everything. The other got every dollar back. That's Covenant.";
 }
 
-function opening(message = "Play the company. See what happens to each lender.") {
+function opening(message = "You're the company that made these tokens. See what happens when you take them back.") {
   at = -1;
   hint.textContent = message;
   mainButton.textContent = "Play the demo";
@@ -237,6 +237,11 @@ function begin(source: Playback, mode: "live" | "recorded") {
       ["Lock", setup.lock],
     ]);
     at = 0;
+    if (mode === "recorded") {
+      // Nothing to wait for, so go straight to the part that matters.
+      await STEPS[0].run();
+      at = 1;
+    }
   });
 }
 

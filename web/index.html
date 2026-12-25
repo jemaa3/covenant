@@ -17,10 +17,7 @@
       <div class="wrap">
         <p class="brand">Covenant <a href="https://github.com/jemaa3/covenant" target="_blank" rel="noopener">Code on GitHub</a></p>
         <h1>Take the tokens back? Repay the lender first.</h1>
-        <p class="lead">
-          On Stellar, many tokenized funds can be taken back by the company that issued them, even while they protect a
-          loan. Covenant is a smart contract that makes the company repay the lender first.
-        </p>
+        <p class="lead">A Stellar smart contract that protects lenders when a company takes its tokens back.</p>
       </div>
     </header>
 
@@ -28,7 +25,7 @@
       <section class="demo wrap" aria-labelledby="demo-title">
         <h2 id="demo-title" class="hidden">Demo</h2>
         <div class="controls">
-          <p id="hint" role="status">Play the company. See what happens to each lender.</p>
+          <p id="hint" role="status">You're the company that made these tokens. See what happens when you take them back.</p>
           <div class="buttons">
             <button id="next" type="button">Play the demo</button>
             <button id="side" type="button" class="quiet">Run it live (30 seconds)</button>
@@ -69,26 +66,33 @@
         <h2>How it works</h2>
         <ol class="steps">
           <li><h3>Hand over</h3><p>The company gives its powers over the token to the Covenant contract.</p></li>
-          <li><h3>Lock</h3><p>It locks the token's original key for good. Now there's no way around the contract.</p></li>
+          <li><h3>Lock</h3><p>It locks the token's original key for good, so every power over the token goes through the contract.</p></li>
           <li><h3>Repay first</h3><p>It can still take tokens back. If they protect a loan, the lender is repaid in the same transaction, or nothing happens.</p></li>
         </ol>
       </section>
 
-      <section class="wrap split">
-        <div>
-          <h2>Why a company would agree</h2>
-          <p>A token people can borrow against is a token more people want to hold. And the company keeps what it needs:</p>
-          <ul>
-            <li>It can still create tokens, and freeze or take back tokens in ordinary wallets.</li>
-            <li>It chooses which lending pools are protected.</li>
-            <li>It can leave after public notice, once every loan is closed.</li>
-          </ul>
-        </div>
-        <div>
-          <h2>Check it yourself</h2>
-          <p>These contracts are on Stellar's public test network. The refused attempt is recorded there too.</p>
-          <ul id="contracts"></ul>
-        </div>
+      <section class="wrap">
+        <h2>Who would use it</h2>
+        <ul class="rows">
+          <li><b>Token companies</b><span>People can borrow against their token instead of selling it. They keep the power to take tokens back, and choose which lending pools to protect.</span></li>
+          <li><b>Lending apps</b><span>They can accept tokens they'd otherwise avoid. A pool connects by adding four functions.</span></li>
+          <li><b>Institutional lenders</b><span>The promise is enforced by code, and they can check it on a public ledger before lending.</span></li>
+          <li><b>Tokenization platforms</b><span>They can offer clients a loan-ready version of a token, and leave existing tokens alone.</span></li>
+        </ul>
+      </section>
+
+      <section class="wrap">
+        <h2>What makes it different</h2>
+        <ul class="rows">
+          <li><b>RWA Guard</b><span>Watches for a freeze or clawback, then pauses the lending pool. It needs nothing from the token company, but the tokens may already be gone.</span></li>
+          <li><b>Covenant</b><span>Stops the clawback unless the lender is repaid in the same transaction. The token company has to opt in.</span></li>
+        </ul>
+      </section>
+
+      <section class="wrap">
+        <h2>Check it yourself</h2>
+        <p>These contracts are on Stellar's public test network. The refused attempt is recorded there too.</p>
+        <ul id="contracts"></ul>
       </section>
     </main>
 
