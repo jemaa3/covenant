@@ -10,6 +10,18 @@ Covenant is a smart contract on Stellar. A token's issuer hands it the token's a
 
 [![Two lenders after the company takes its tokens back. Without Covenant, the lender has nothing left. With Covenant, the attempt is refused and nothing moves.](docs/demo.png)](https://covenant-stellar.vercel.app)
 
+Then explore the rest:
+
+| Page | What you can do |
+| --- | --- |
+| [Lending](https://covenant-stellar.vercel.app/#/lending) | Take out a loan with a one-click test wallet or your own, then try every ending |
+| [Token check](https://covenant-stellar.vercel.app/#/check) | See whether the company behind any real Stellar token can freeze it or take it back |
+| [Wallet](https://covenant-stellar.vercel.app/#/wallet) | Make a test wallet, or connect Varial (formerly Freighter) on the test network |
+| [Proof](https://covenant-stellar.vercel.app/#/proof) | Your browser checks our claims against Stellar directly |
+| [Judges](https://covenant-stellar.vercel.app/#/judges) | A three-minute path, the scoring criteria and the hard questions |
+
+There's also a [white paper](https://covenant-stellar.vercel.app/#/paper) and [docs](https://covenant-stellar.vercel.app/#/docs).
+
 ## The problem
 
 Issuers of regulated tokens keep the power to freeze and claw back balances. They often need it for legal reasons. But a lender who accepts such a token as collateral can lose it overnight.
@@ -46,13 +58,14 @@ Open the address it prints. **Play the demo** instantly replays a real recorded 
 From the latest recorded run ([all links](web/src/last-run.json)):
 
 <!-- links:start -->
-- [Covenant guard contract](https://stellar.expert/explorer/testnet/contract/CAQYWJK5ZSJU3OIIP6QGHTYTKMCYCNO6UFTSEYFDQR3IFUPVR7KAR3WP) `CAQYWJK5ZSJU3OIIP6QGHTYTKMCYCNO6UFTSEYFDQR3IFUPVR7KAR3WP`
-- [Lending pool contract](https://stellar.expert/explorer/testnet/contract/CCOTZOPGH2G6U6257Y7JN4OD7KHICZVI5V5ZW46E3NZZ5CUQ33UWQ2ZB) `CCOTZOPGH2G6U6257Y7JN4OD7KHICZVI5V5ZW46E3NZZ5CUQ33UWQ2ZB`
-- [Issuer hands over its powers](https://stellar.expert/explorer/testnet/tx/afb5b1254f65278914e78af7e58b399899c26cb5b1568dd127f0f5feb1a3978f)
-- [Issuer locks its old key](https://stellar.expert/explorer/testnet/tx/3ab2d52ed1d9be847a689fdc6e2e271b2cd8ad059e09c37f93ca8fbb64aae786)
-- [Without Covenant: collateral seized](https://stellar.expert/explorer/testnet/tx/52e0d490f17eea42f74885b1e1e56ced04e0f0f8f3b16ce8f6fa787398d2da41)
-- [With Covenant: seizure refused](https://stellar.expert/explorer/testnet/tx/851bd286c3aac4788e81e26e90d14dc6367ca257714f5c447780945952568a32)
-- [With Covenant: repaid, then seized](https://stellar.expert/explorer/testnet/tx/0f33f280565d2fba12ec90954154c87d2a1dd8fe0590a49e159bc7290dd6d808)
+- [Covenant guard contract](https://stellar.expert/explorer/testnet/contract/CD4UZMV5BBDWTJZQ6TFHASAXTCKEX26JLUFH5PCULON2GCM5LWBLROJN) `CD4UZMV5BBDWTJZQ6TFHASAXTCKEX26JLUFH5PCULON2GCM5LWBLROJN`
+- [Lending pool contract](https://stellar.expert/explorer/testnet/contract/CALNPZL4RUIGVUDYUOPJWUHIUN3NFJCXOG7JISS7DOOLZ7BU2YZ7ZURO) `CALNPZL4RUIGVUDYUOPJWUHIUN3NFJCXOG7JISS7DOOLZ7BU2YZ7ZURO`
+- [Issuer hands over its powers](https://stellar.expert/explorer/testnet/tx/f24e6e97d19f5e47391b7e58e7511093cefb5c9bfb2eb15f929a1227f7e16b34)
+- [Issuer locks its old key](https://stellar.expert/explorer/testnet/tx/5c747096295d75c8af2af34ad3fe305ffa65639a1bc43c566dd9c5c1e8619056)
+- [Without Covenant: collateral seized](https://stellar.expert/explorer/testnet/tx/aef463364168d731faddcc30f900c8aa21de365ca5aed10ad8a1121556a86640)
+- [With Covenant: seizure refused](https://stellar.expert/explorer/testnet/tx/ba99cf9aa7683ffd4fe8e5c8229f6cff55a5339129831692b8a19608a1ec3ab4)
+- [With Covenant: repaid, then seized](https://stellar.expert/explorer/testnet/tx/76b362aa08b5d1c427c24aecfdc9ed9c94bd3d77e3f4bc7d7b0d22c1d214ff8f)
+- [Borrower never repays: a buyer pays the lender](https://stellar.expert/explorer/testnet/tx/9d60c4748fe34ba21c62c7ccad9668f87ff87bf69083d4440496ae9a5a227c00)
 <!-- links:end -->
 
 The refused seizure is a real failed transaction. Wallets normally stop at simulation and leave no trace, so the demo sends it anyway to give you something to check.
@@ -106,7 +119,9 @@ What the issuer can still do is listed under [Limits](#limits).
 
 ### 3. What happens if the borrower defaults?
 
-Until the loan is due, the lender waits. After that, the lender can call `claim_default` and keep the collateral. Until they claim it, it stays protected. **Once it reaches the lender's own wallet, protection ends**, and the issuer could seize it. A production version should sell or redeem the collateral straight from the pool. There are no price-based liquidations yet.
+Until the loan is due, the lender waits. After that, anyone can call `buy_defaulted`: they pay the lender's full debt into the pool and receive collateral worth the debt plus 5%. The rest stays with the borrower. The lender gets money and never holds the token, so the collateral is protected until it's sold.
+
+This depends on a buyer turning up. If none does, the lender can call `claim_default` and keep the collateral instead. **Once it reaches the lender's own wallet, protection ends**, and the issuer could seize it. There are no price-based liquidations yet.
 
 ### 4. What if the lending pool is malicious?
 
@@ -126,10 +141,10 @@ Covenant uses it, and doesn't change or replace it. Stellar lets an asset's cont
 
 ```sh
 cargo test                       # contract tests, including attempts to dodge the rule
-cd web && npm run testnet        # full scenario on the live test network, about a minute
+cd web && npm run testnet        # full scenario on the live test network, one to four minutes
 ```
 
-`npm run testnet` uploads the contracts, plays the whole demo, checks every balance and confirms the refusal on a public server. If everything passes, it saves the run for the website's replay and updates the links above.
+`npm run testnet` uploads the contracts, plays the whole demo and a borrower who never repays, checks every balance and confirms the refusal on a public server. If everything passes, it saves the run for the website's replay and updates the links above.
 
 To rebuild the contracts, use [Stellar CLI](https://github.com/stellar/stellar-cli) 30 or newer: `stellar contract build --out-dir wasm`
 
@@ -139,7 +154,8 @@ This is a hackathon prototype. It has not been audited.
 
 - **Trusting the pool.** The guard believes the debt a pool reports, so the issuer must review a pool's code before approving it. A bad pool could overcharge up to the cap the issuer sets, or block a seizure.
 - **Trusting the issuer.** The issuer can still mint new tokens, which can lower their value, and it isn't required to redeem them. It can also freeze or seize tokens in a lender's own wallet, including collateral the lender kept after a default.
-- **Checking the lock.** A contract can't see whether the issuer's old key is locked. Lenders should check the issuing account on a public explorer. An unlocked key can't touch a pool's collateral, but it can act on ordinary wallets without going through the guard.
+- **Finding a buyer.** Selling an overdue loan only works if someone wants the token at that price.
+- **Checking the lock.** A contract can't see whether the issuer's old key is locked. Lenders should check it with [Token check](https://covenant-stellar.vercel.app/#/check) or a public explorer. An unlocked key can't touch a pool's collateral, but it can act on ordinary wallets without going through the guard.
 - **The pool is minimal.** One lender, one loan per borrower, full repayment only, and a fixed price. A real one needs a price feed and liquidations.
 - **Legal orders.** Repaying first may not suit every court order or sanctions rule. No issuer has reviewed this yet.
 

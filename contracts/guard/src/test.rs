@@ -335,6 +335,60 @@ fn lender_keeps_collateral_only_after_the_due_date() {
 }
 
 #[test]
+fn a_buyer_clears_an_overdue_loan() {
+    let w = world(0);
+    let buyer = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.usd.address).mint(&buyer, &(1_000 * ONE));
+    refused!(
+        w.pool.try_buy_defaulted(&buyer, &w.borrower),
+        PoolError::NotDueYet
+    );
+    wait(&w, TERM);
+    // Overdue collateral is still protected until someone clears the loan.
+    refused!(
+        w.guard.try_seize(&w.pool.address, &ONE),
+        Error::CollateralPledged
+    );
+
+    let sold = w.pool.buy_defaulted(&buyer, &w.borrower);
+    assert_eq!(sold, 735 * ONE); // $700 plus the 5% bonus
+    assert_eq!(w.fund.balance(&buyer), sold);
+    assert_eq!(w.usd.balance(&buyer), 300 * ONE);
+    assert_eq!(w.usd.balance(&w.pool.address), 1_000 * ONE);
+    assert_eq!(w.fund.balance(&w.lender), 0);
+    assert_eq!(w.pool.outstanding(), 0);
+
+    // The loan can't be sold twice, and the rest goes back to the borrower.
+    refused!(
+        w.pool.try_buy_defaulted(&buyer, &w.borrower),
+        PoolError::NoLoan
+    );
+    w.pool.withdraw_collateral(&w.borrower);
+    assert_eq!(w.fund.balance(&w.borrower), 765 * ONE);
+    assert_eq!(w.fund.balance(&w.pool.address), 0);
+}
+
+#[test]
+fn a_buyer_never_gets_more_than_the_collateral() {
+    let w = world(10_000); // 100% a year, so the debt outgrows the collateral
+    let buyer = Address::generate(&w.env);
+    StellarAssetClient::new(&w.env, &w.usd.address).mint(&buyer, &(2_000 * ONE));
+    wait(&w, YEAR);
+    assert_eq!(w.pool.buy_defaulted(&buyer, &w.borrower), 1_000 * ONE);
+    assert_eq!(w.pool.loan(&w.borrower), None);
+}
+
+#[test]
+fn a_buyer_who_cannot_pay_gets_nothing() {
+    let w = world(0);
+    let buyer = Address::generate(&w.env);
+    wait(&w, TERM);
+    assert!(w.pool.try_buy_defaulted(&buyer, &w.borrower).is_err());
+    assert_eq!(w.pool.debt(&w.borrower), 700 * ONE);
+    assert_eq!(w.fund.balance(&w.pool.address), 1_000 * ONE);
+}
+
+#[test]
 fn loans_are_capped_and_single() {
     let w = world(0);
     refused!(

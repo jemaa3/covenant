@@ -13,6 +13,8 @@ use soroban_sdk::{
 const BPS: i128 = 10_000;
 const DAY_SECS: u64 = 86_400;
 const DAYS_IN_YEAR: i128 = 365;
+/// Extra collateral a buyer gets for clearing an overdue loan: 5%.
+const BUYER_BONUS_BPS: i128 = 500;
 /// Fixed-point scale of `Terms::price`.
 pub const PRICE_SCALE: i128 = 10_000_000;
 
@@ -96,6 +98,15 @@ pub struct Repaid {
 pub struct Defaulted {
     #[topic]
     pub borrower: Address,
+    pub collateral: i128,
+}
+
+#[contractevent]
+pub struct DefaultSold {
+    #[topic]
+    pub borrower: Address,
+    pub buyer: Address,
+    pub paid: i128,
     pub collateral: i128,
 }
 
@@ -215,16 +226,47 @@ impl Pool {
         collateral(&env).transfer(&env.current_contract_address(), &borrower, &loan.collateral);
     }
 
-    /// Once a loan is overdue, the lender keeps the collateral.
+    /// Clears an overdue loan. Anyone may pay the lender in full and take
+    /// collateral worth the debt plus a small bonus. Whatever is left stays
+    /// the borrower's. The lender gets money without ever holding the tokens,
+    /// so there is no moment when the issuer could take them for free.
+    /// Returns the amount of collateral sold.
+    pub fn buy_defaulted(env: Env, buyer: Address, borrower: Address) -> i128 {
+        buyer.require_auth();
+        bump(&env);
+        let mut loan = require_overdue(&env, &borrower);
+        let paid = owed(&env, &loan);
+        let price = Self::terms(env.clone()).price;
+        let worth = paid * (BPS + BUYER_BONUS_BPS) * PRICE_SCALE / (BPS * price);
+        let sold = worth.min(loan.collateral);
+
+        add_outstanding(&env, -loan.principal);
+        loan.principal = 0;
+        loan.collateral -= sold;
+        if loan.collateral == 0 {
+            remove_loan(&env, &borrower);
+        } else {
+            save_loan(&env, &borrower, &loan);
+        }
+        let pool = env.current_contract_address();
+        cash(&env).transfer(&buyer, &pool, &paid);
+        collateral(&env).transfer(&pool, &buyer, &sold);
+        DefaultSold {
+            borrower,
+            buyer,
+            paid,
+            collateral: sold,
+        }
+        .publish(&env);
+        sold
+    }
+
+    /// The lender's other choice for an overdue loan: keep the collateral.
+    /// Tokens in the lender's own wallet are no longer protected, so
+    /// `buy_defaulted` is safer when the issuer can seize.
     pub fn claim_default(env: Env, borrower: Address) {
         let lender = lender_only(&env);
-        let loan = require_loan(&env, &borrower);
-        if loan.principal == 0 {
-            panic_with_error!(&env, Error::NoLoan);
-        }
-        if env.ledger().timestamp() < loan.due_at {
-            panic_with_error!(&env, Error::NotDueYet);
-        }
+        let loan = require_overdue(&env, &borrower);
         remove_loan(&env, &borrower);
         add_outstanding(&env, -loan.principal);
         collateral(&env).transfer(&env.current_contract_address(), &lender, &loan.collateral);
@@ -317,6 +359,17 @@ fn require_repaid(env: &Env, borrower: &Address) -> Loan {
     let loan = require_loan(env, borrower);
     if loan.principal > 0 {
         panic_with_error!(env, Error::DebtNotRepaid);
+    }
+    loan
+}
+
+fn require_overdue(env: &Env, borrower: &Address) -> Loan {
+    let loan = require_loan(env, borrower);
+    if loan.principal == 0 {
+        panic_with_error!(env, Error::NoLoan);
+    }
+    if env.ledger().timestamp() < loan.due_at {
+        panic_with_error!(env, Error::NotDueYet);
     }
     loan
 }

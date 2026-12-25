@@ -1,0 +1,67 @@
+<h1>Docs</h1>
+<p class="lead">How to put a token under Covenant, and how to connect a lending pool.</p>
+
+<h2>For token companies</h2>
+<p>Your token must have clawback switched on before you issue it. Then do these steps in order. If you lock the key first, the powers are stuck with a key nobody can use.</p>
+<ol>
+  <li><b>Deploy the guard</b> with your new working key, the token's contract address, and how much notice you'll give before leaving, in seconds.</li>
+  <li><b>Hand over the powers.</b> Call <code>set_admin</code> on the token's contract with the guard's address.</li>
+  <li><b>Lock the original key.</b> Set the issuing account's master weight to 0, and remove any other signers.</li>
+  <li><b>Approve a pool.</b> Review its code first, then call <code>approve_pool</code>.</li>
+</ol>
+
+<h2>For lending apps</h2>
+<p>A pool needs these four functions. The guard calls them.</p>
+<pre tabindex="0"><code>fn outstanding(env: Env) -> i128;
+fn debt(env: Env, borrower: Address) -> i128;
+fn repay(env: Env, payer: Address, borrower: Address) -> i128;
+fn release_to_guard(env: Env, borrower: Address, amount: i128);</code></pre>
+<p>Before each new loan, check two things: the token's admin is still the guard, and <code>can_lend</code> on the guard returns true for your pool.</p>
+
+<h2>Guard functions</h2>
+<div class="table" tabindex="0"><table>
+  <thead><tr><th>Function</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>seize</code></td><td>Takes tokens from an ordinary wallet. Refused for a protected pool.</td></tr>
+    <tr><td><code>repay_and_seize</code></td><td>Repays the loan in full, then takes the tokens. All or nothing, with a cap on the payment.</td></tr>
+    <tr><td><code>set_frozen</code></td><td>Freezes or unfreezes an ordinary wallet. A protected pool can't be frozen.</td></tr>
+    <tr><td><code>mint</code></td><td>Creates new tokens.</td></tr>
+    <tr><td><code>approve_pool</code></td><td>Starts protecting a pool. At most 10 pools.</td></tr>
+    <tr><td><code>close_pool</code></td><td>Stops new loans. Existing loans stay protected.</td></tr>
+    <tr><td><code>remove_pool</code></td><td>Ends protection, once every loan is closed.</td></tr>
+    <tr><td><code>propose_exit</code>, <code>cancel_exit</code>, <code>finish_exit</code></td><td>Leaves Covenant, after public notice and with no loans open.</td></tr>
+    <tr><td><code>can_lend</code>, <code>is_protected</code>, <code>pending_exit</code></td><td>Free to read, for anyone.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Pool functions</h2>
+<div class="table" tabindex="0"><table>
+  <thead><tr><th>Function</th><th>What it does</th></tr></thead>
+  <tbody>
+    <tr><td><code>fund</code>, <code>withdraw</code></td><td>The lender adds or removes money that isn't lent out.</td></tr>
+    <tr><td><code>borrow</code></td><td>Locks tokens and pays out a loan.</td></tr>
+    <tr><td><code>repay</code></td><td>Pays off a loan in full. Anyone may pay.</td></tr>
+    <tr><td><code>withdraw_collateral</code></td><td>Returns tokens to a borrower who owes nothing.</td></tr>
+    <tr><td><code>buy_defaulted</code></td><td>After the due date, a buyer pays the lender and gets tokens worth the debt plus 5%.</td></tr>
+    <tr><td><code>claim_default</code></td><td>After the due date, the lender keeps the tokens instead. They lose protection once they leave the pool.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Guard errors</h2>
+<div class="table" tabindex="0"><table>
+  <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>These tokens protect a loan. Use <code>repay_and_seize</code>.</td></tr>
+    <tr><td>2</td><td>The debt is more than you agreed to pay.</td></tr>
+    <tr><td>3, 4, 5</td><td>The pool isn't approved, is already approved, or there are too many pools.</td></tr>
+    <tr><td>6, 7</td><td>Loans are still open, or the pool must be closed first.</td></tr>
+    <tr><td>8, 9, 10</td><td>No exit was proposed, one already was, or the notice isn't over.</td></tr>
+    <tr><td>11</td><td>The amount must be more than zero.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Build and test</h2>
+<pre tabindex="0"><code>cargo test                      # contract tests
+stellar contract build --out-dir wasm
+cd web && npm run testnet       # every scenario, on the live test network</code></pre>
+<p>The full source is <a href="https://github.com/jemaa3/covenant" target="_blank" rel="noopener">on GitHub</a>.</p>

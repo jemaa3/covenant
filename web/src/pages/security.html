@@ -1,0 +1,27 @@
+<h1>Security and limits</h1>
+<p class="lead">Covenant is a hackathon prototype. It hasn't been audited. Don't use it with real money.</p>
+
+<h2>Who you still have to trust</h2>
+<ul>
+  <li><b>The pool's code.</b> The guard believes the debt a pool reports. A bad pool could overcharge up to the cap the company sets, or block a seizure.</li>
+  <li><b>The company, outside the pool.</b> It can still create tokens, which can lower their value. It can freeze or take tokens in ordinary wallets, including ones a lender chose to claim from an overdue loan.</li>
+  <li><b>The company's old key.</b> A contract can't see whether it's locked. An active key can't touch a pool's tokens, but it can act on ordinary wallets. <a href="#/check">Token check</a> shows whether it's locked.</li>
+</ul>
+
+<h2>What the demo pool leaves out</h2>
+<ul>
+  <li>There's one lender, one loan per borrower, and loans are repaid in full only.</li>
+  <li>The token's price is fixed. There's no price feed, so a falling price doesn't trigger a sale.</li>
+  <li>Selling an overdue loan depends on a buyer turning up.</li>
+</ul>
+
+<h2>This website</h2>
+<ul>
+  <li><b>Test wallets.</b> The key is made in your browser and saved there. It's never sent to us. Never send real money to it.</li>
+  <li><b>Your own wallet.</b> You approve each transaction in your wallet. We only accept the test network, and we never see your key.</li>
+  <li><b>Token check.</b> It only reads public records. It shows settings, and isn't advice about whether to buy or lend.</li>
+  <li><b>No tracking.</b> The site has no accounts, cookies or analytics. It talks directly to public Stellar servers, which can see your internet address.</li>
+</ul>
+
+<h2>Found a problem?</h2>
+<p>Open an issue <a href="https://github.com/jemaa3/covenant/issues" target="_blank" rel="noopener">on GitHub</a>.</p>

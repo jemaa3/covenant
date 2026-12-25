@@ -34,6 +34,7 @@ import {
   soroban,
   type Receipt,
   type Refusal,
+  type Signer,
 } from "./network.ts";
 
 export const COLLATERAL = 1_000;
@@ -44,23 +45,28 @@ const MAX_REPAYMENT = LOAN + 1;
 const LENDER_CASH = 2 * LOAN;
 const COMPANY_CASH = 1_000;
 const NOTICE_SECS = 7 * 86_400;
+const MONTH_SECS = 30 * 86_400;
 
-const flags = (AuthRevocableFlag | AuthClawbackEnabledFlag) as typeof AuthRevocableFlag;
+export const flags = (AuthRevocableFlag | AuthClawbackEnabledFlag) as typeof AuthRevocableFlag;
 
-export interface Demo {
-  /** The token's original key. Locked during setup. */
-  oldKey: Keypair;
+/** A token under Covenant, and a pool that lends against it. */
+export interface Market {
   company: Keypair;
   lender: Keypair;
-  borrower: Keypair;
-  /** Same company, ordinary token without Covenant. */
-  plain: Asset;
-  usd: Asset;
   fundId: string;
   usdId: string;
   guardId: string;
   poolId: string;
   setup: { handover: string; lock: string };
+}
+
+export interface Demo extends Market {
+  /** The token's original key. Locked during setup. */
+  oldKey: Keypair;
+  borrower: Keypair;
+  /** Same company, ordinary token without Covenant. */
+  plain: Asset;
+  usd: Asset;
 }
 
 export interface Balances {
@@ -122,6 +128,22 @@ export async function createDemo(progress: Progress = () => {}): Promise<Demo> {
     ],
   );
 
+  const market = await openMarket({ bank, oldKey, company, lender, fund, usd }, MONTH_SECS, progress);
+  return { ...market, oldKey, borrower, plain, usd };
+}
+
+interface MarketKeys {
+  bank: Keypair;
+  oldKey: Keypair;
+  company: Keypair;
+  lender: Keypair;
+  fund: Asset;
+  usd: Asset;
+}
+
+/** Puts the token under Covenant and opens a funded pool. Progress steps 2 to 4. */
+export async function openMarket(keys: MarketKeys, termSecs: number, progress: Progress = () => {}): Promise<Market> {
+  const { bank, oldKey, company, lender, fund, usd } = keys;
   progress(2);
   const fundId = fund.contractId(PASSPHRASE);
   const usdId = usd.contractId(PASSPHRASE);
@@ -135,7 +157,7 @@ export async function createDemo(progress: Progress = () => {}): Promise<Demo> {
     ]),
   ]);
   const terms = nativeToScVal(
-    { price: 10_000_000n, max_ltv_bps: 7_000, interest_bps: 800, term_secs: 30 * 86_400 },
+    { price: 10_000_000n, max_ltv_bps: 7_000, interest_bps: 800, term_secs: termSecs },
     {
       type: {
         price: ["symbol", "i128"],
@@ -165,12 +187,8 @@ export async function createDemo(progress: Progress = () => {}): Promise<Demo> {
   ]);
 
   return {
-    oldKey,
     company,
     lender,
-    borrower,
-    plain,
-    usd,
     fundId,
     usdId,
     guardId,
@@ -217,11 +235,13 @@ function seizePlain(d: Demo): Promise<Receipt> {
 
 // --- With Covenant --------------------------------------------------------------
 
-export function borrow(d: Demo): Promise<Receipt> {
-  return call(d.borrower, d.poolId, "borrow", address(d.borrower.publicKey()), amount(COLLATERAL), amount(LOAN));
+type Loan = Market & { borrower: Signer };
+
+export function borrow(d: Loan, dollars = LOAN): Promise<Receipt> {
+  return call(d.borrower, d.poolId, "borrow", address(d.borrower.publicKey()), amount(COLLATERAL), amount(dollars));
 }
 
-function trySeize(d: Demo): Promise<Refusal> {
+export function trySeize(d: Market): Promise<Refusal> {
   return callRefused(d.company, d.guardId, wasm.guard, "seize", address(d.poolId), amount(COLLATERAL));
 }
 
@@ -240,7 +260,7 @@ export function tryOldKey(d: Demo): Promise<Refusal> {
   return classicRefused(d.oldKey, [Operation.setOptions({ masterWeight: 1 })]);
 }
 
-export function repayAndSeize(d: Demo): Promise<Receipt> {
+export function repayAndSeize(d: Loan): Promise<Receipt> {
   return call(
     d.company,
     d.guardId,
@@ -250,6 +270,11 @@ export function repayAndSeize(d: Demo): Promise<Receipt> {
     amount(COLLATERAL),
     amount(MAX_REPAYMENT),
   );
+}
+
+/** A buyer pays off an overdue loan and gets the collateral, plus 5%. */
+export function buyDefaulted(d: Loan, buyer: Keypair): Promise<Receipt> {
+  return call(buyer, d.poolId, "buy_defaulted", address(buyer.publicKey()), address(d.borrower.publicKey()));
 }
 
 // --- Reading ----------------------------------------------------------------------

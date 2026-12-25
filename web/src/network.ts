@@ -7,6 +7,7 @@ import {
   Networks,
   Operation,
   SorobanDataBuilder,
+  Transaction,
   TransactionBuilder,
   nativeToScVal,
   rpc,
@@ -25,6 +26,14 @@ const REFUSED_FEE = 5_000_000;
 
 type Op = ReturnType<typeof Operation.payment>;
 
+/** A visitor's own wallet. Its key never reaches this code. */
+export interface ExternalWallet {
+  publicKey(): string;
+  /** Asks the visitor to approve, and returns the signed transaction. */
+  signXdr(xdr: string): Promise<string>;
+}
+export type Signer = Keypair | ExternalWallet;
+
 export interface Receipt {
   hash: string;
   value?: xdr.ScVal;
@@ -36,13 +45,19 @@ export interface Refusal {
   reason: string;
 }
 
+/** Opens the account with test money, unless it already exists. */
+export async function ensureFunded(key: Signer): Promise<void> {
+  const exists = await server.getAccount(key.publicKey()).then(() => true, () => false);
+  if (!exists) await fundFromFaucet(key);
+}
+
 /** 7-decimal token amount as a contract argument. */
 export const amount = (tokens: number) =>
   nativeToScVal(BigInt(Math.round(tokens * 1e7)), { type: "i128" });
 
 export const address = (a: string) => new Address(a).toScVal();
 
-export async function fundFromFaucet(key: Keypair): Promise<void> {
+export async function fundFromFaucet(key: Signer): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     const res = await fetch(`${FRIENDBOT}?addr=${key.publicKey()}`);
     if (res.ok) return;
@@ -51,17 +66,34 @@ export async function fundFromFaucet(key: Keypair): Promise<void> {
   }
 }
 
-async function build(source: Keypair, ops: Op[], sorobanData?: xdr.SorobanTransactionData) {
+async function build(source: Signer, ops: Op[], sorobanData?: xdr.SorobanTransactionData) {
   const account = await server.getAccount(source.publicKey());
   const fee = sorobanData ? REFUSED_FEE + 100_000 : 100_000;
   const builder = new TransactionBuilder(account, { fee: String(fee), networkPassphrase: PASSPHRASE });
   ops.forEach((op) => builder.addOperation(op));
   if (sorobanData) builder.setSorobanData(sorobanData);
-  return builder.setTimeout(60).build();
+  // A person needs longer than a program to approve.
+  return builder.setTimeout(source instanceof Keypair ? 60 : 300).build();
 }
 
-async function submit(tx: Awaited<ReturnType<typeof build>>, signers: Keypair[]) {
-  signers.forEach((k) => tx.sign(k));
+async function sign(tx: Transaction, signers: Signer[]): Promise<Transaction> {
+  let signed = tx;
+  for (const signer of signers) {
+    if (signer instanceof Keypair) {
+      signed.sign(signer);
+      continue;
+    }
+    const back = TransactionBuilder.fromXdr(await signer.signXdr(signed.toXdr()), PASSPHRASE);
+    if (!(back instanceof Transaction) || toHex(back.hash()) !== toHex(tx.hash())) {
+      throw new Error("The wallet returned a different transaction, so it wasn't sent.");
+    }
+    signed = back;
+  }
+  return signed;
+}
+
+async function submit(unsigned: Transaction, signers: Signer[]) {
+  const tx = await sign(unsigned, signers);
   const sent = await server.sendTransaction(tx);
   if (sent.status !== "PENDING") {
     return { ok: false as const, reason: `${sent.status} ${JSON.stringify(sent.errorResult ?? "")}` };
@@ -84,7 +116,7 @@ async function expectOk(sending: ReturnType<typeof submit>): Promise<Receipt> {
 }
 
 /** Classic Stellar operations. The first signer is the source. */
-export async function classic(signers: Keypair[], ops: Op[]): Promise<Receipt> {
+export async function classic(signers: Signer[], ops: Op[]): Promise<Receipt> {
   return expectOk(submit(await build(signers[0], ops), signers));
 }
 
@@ -96,12 +128,12 @@ export async function classicRefused(signer: Keypair, ops: Op[]): Promise<Refusa
 }
 
 /** One smart-contract operation. */
-export async function soroban(signer: Keypair, op: Op): Promise<Receipt> {
+export async function soroban(signer: Signer, op: Op): Promise<Receipt> {
   const tx = await server.prepareTransaction(await build(signer, [op]));
-  return expectOk(submit(tx as Awaited<ReturnType<typeof build>>, [signer]));
+  return expectOk(submit(tx as Transaction, [signer]));
 }
 
-export function call(signer: Keypair, contract: string, fn: string, ...args: xdr.ScVal[]) {
+export function call(signer: Signer, contract: string, fn: string, ...args: xdr.ScVal[]) {
   return soroban(signer, Operation.invokeContractFunction({ contract, function: fn, args }));
 }
 
@@ -151,7 +183,7 @@ export async function callRefused(
 }
 
 /** Reads a contract without sending a transaction. */
-export async function read<T>(anyAccount: Keypair, contract: string, fn: string, ...args: xdr.ScVal[]): Promise<T> {
+export async function read<T>(anyAccount: Signer, contract: string, fn: string, ...args: xdr.ScVal[]): Promise<T> {
   const op = Operation.invokeContractFunction({ contract, function: fn, args });
   const r = await server.simulateTransaction(await build(anyAccount, [op]));
   if (rpc.Api.isSimulationError(r)) throw new Error(r.error);
@@ -159,7 +191,7 @@ export async function read<T>(anyAccount: Keypair, contract: string, fn: string,
 }
 
 /** Balance of a classic asset, which needs no contract. */
-export async function classicBalance(holder: Keypair, asset: Asset): Promise<number> {
+export async function classicBalance(holder: Signer, asset: Asset): Promise<number> {
   const line = await server.getAssetBalance(holder.publicKey(), asset, PASSPHRASE);
   return Number(line.balanceEntry?.amount ?? 0) / 1e7;
 }

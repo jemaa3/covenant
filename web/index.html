@@ -11,93 +11,167 @@
     <meta property="og:url" content="https://covenant-stellar.vercel.app/" />
     <meta name="theme-color" content="#1d2bd8" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231d2bd8'/><path d='M9 15h14v9H9zM12 15v-3a4 4 0 0 1 8 0v3' fill='none' stroke='white' stroke-width='2.5'/></svg>" />
+    <script>
+      // Before the first paint, so the page never flashes the wrong theme or page.
+      if (location.hash.length > 2) document.documentElement.classList.add("deep");
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem("theme") ?? "";
+      } catch {}
+    </script>
   </head>
   <body>
-    <header>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
       <div class="wrap">
-        <p class="brand">Covenant <a href="https://github.com/jemaa3/covenant" target="_blank" rel="noopener">Code on GitHub</a></p>
-        <h1>Take the tokens back? Repay the lender first.</h1>
-        <p class="lead">A Stellar smart contract that protects lenders when a company takes its tokens back.</p>
+        <a class="brand" href="#/">Covenant</a>
+        <button id="menu" type="button" class="quiet small" aria-expanded="false" aria-controls="nav">Menu</button>
+        <nav id="nav" aria-label="Main">
+          <a href="#/lending">Lending</a>
+          <a href="#/check">Token check</a>
+          <a href="#/wallet">Wallet</a>
+          <a href="#/proof">Proof</a>
+          <a href="#/judges">Judges</a>
+        </nav>
+        <button id="theme" type="button" class="quiet small"></button>
       </div>
     </header>
 
-    <main>
-      <section class="demo wrap" aria-labelledby="demo-title">
-        <h2 id="demo-title" class="hidden">Demo</h2>
-        <div class="controls">
-          <p id="hint" role="status">You're the company that made these tokens. See what happens when you take them back.</p>
-          <div class="buttons">
-            <button id="next" type="button">Play the demo</button>
-            <button id="side" type="button" class="quiet">Run it live (30 seconds)</button>
+    <main id="main" tabindex="-1">
+      <div data-page="home">
+        <section class="hero">
+          <canvas id="motion" aria-hidden="true"></canvas>
+          <div class="wrap">
+            <h1>Take the tokens back? Repay the lender first.</h1>
+            <p class="lead">Many token companies on Stellar can pull their tokens out of any wallet, even while those tokens protect a loan. Covenant makes them repay the lender first.</p>
+            <p class="actions">
+              <button id="to-demo" type="button">Play the demo</button>
+              <a class="button quiet" href="#/check">Check a real token</a>
+            </p>
           </div>
-          <progress id="progress" aria-label="Setup progress" hidden></progress>
-        </div>
-        <div class="lanes">
-          <article id="plain">
-            <h3>Without Covenant</h3>
-            <div class="box"></div>
-          </article>
-          <article id="covenant">
-            <h3>With Covenant</h3>
-            <div class="box"></div>
-          </article>
-        </div>
-        <p id="mode">Replays a real run, or runs a new one on Stellar's test network. No wallet needed.</p>
-        <ol id="story" aria-label="What happened"></ol>
-      </section>
+        </section>
 
-      <section class="why">
-        <div class="wrap">
-          <h2>$3.56 billion in tokens. Almost none of it backs a loan.</h2>
-          <div class="scale" role="img" aria-label="Of 3.56 billion dollars of tokenized assets on Stellar, 4.2 million dollars, about 0.1 percent, is used as loan collateral."><i></i></div>
-          <p class="scale-key"><b>$4.2 million, about 0.1%, is used as security for loans.</b> That's the thin white line on the left.</p>
-          <p>
-            One reason is clawback, the company's power to pull tokens out of any wallet. RedStone found it switched on
-            for 97.8% of the value it checked, and says what happens to a lender when it's used:
-            <q>The loan remains, with nothing behind it.</q>
-          </p>
-          <p class="source">
-            <a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone Research</a>, data from 16 October 2026. The 97.8% covers $1.16 billion issued as classic Stellar assets.
-          </p>
-        </div>
-      </section>
+        <section id="demo" class="demo wrap" aria-labelledby="demo-title">
+          <h2 id="demo-title" class="hidden" tabindex="-1">Demo</h2>
+          <div class="controls">
+            <p id="hint" role="status">You're the company that made these tokens. See what happens when you take them back.</p>
+            <div class="buttons">
+              <button id="next" type="button">Play the demo</button>
+              <button id="side" type="button" class="quiet">Run it live</button>
+            </div>
+            <progress id="progress" aria-label="Setup progress" hidden></progress>
+          </div>
+          <div class="lanes">
+            <article id="plain">
+              <h3>Without Covenant</h3>
+              <div class="box"></div>
+            </article>
+            <article id="covenant">
+              <h3>With Covenant</h3>
+              <div class="box"></div>
+            </article>
+          </div>
+          <p id="mode" class="note">Replays a real run, or runs a new one on Stellar's test network. No wallet needed.</p>
+          <ol id="story" class="log" aria-label="What happened"></ol>
+        </section>
 
-      <section class="wrap">
-        <h2>How it works</h2>
-        <ol class="steps">
-          <li><h3>Hand over</h3><p>The company gives its powers over the token to the Covenant contract.</p></li>
-          <li><h3>Lock</h3><p>It locks the token's original key for good, so every power over the token goes through the contract.</p></li>
-          <li><h3>Repay first</h3><p>It can still take tokens back. If they protect a loan, the lender is repaid in the same transaction, or nothing happens.</p></li>
-        </ol>
-      </section>
+        <section class="field">
+          <div class="wrap">
+            <h2>$3.56 billion in tokens. Almost none of it backs a loan.</h2>
+            <div class="scale" role="img" aria-label="Of 3.56 billion dollars of tokenized assets on Stellar, 4.2 million dollars, about 0.1 percent, is used as loan collateral."><i></i></div>
+            <p class="scale-key"><b>$4.2 million, about 0.1%, is used as security for loans.</b> That's the thin white line on the left.</p>
+            <p>
+              One reason is clawback, the company's power to pull tokens out of any wallet. RedStone found it switched on
+              for 97.8% of the value it checked, and says what happens to a lender when it's used:
+              <q>The loan remains, with nothing behind it.</q>
+            </p>
+            <p class="source">
+              <a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone Research</a>, data from 16 October 2026. The 97.8% covers $1.16 billion issued as classic Stellar assets.
+            </p>
+          </div>
+        </section>
 
-      <section class="wrap">
-        <h2>Who would use it</h2>
-        <ul class="rows">
-          <li><b>Token companies</b><span>People can borrow against their token instead of selling it. They keep the power to take tokens back, and choose which lending pools to protect.</span></li>
-          <li><b>Lending apps</b><span>They can accept tokens they'd otherwise avoid. A pool connects by adding four functions.</span></li>
-          <li><b>Institutional lenders</b><span>The promise is enforced by code, and they can check it on a public ledger before lending.</span></li>
-          <li><b>Tokenization platforms</b><span>They can offer clients a loan-ready version of a token, and leave existing tokens alone.</span></li>
-        </ul>
-      </section>
+        <section class="wrap">
+          <h2>How it works</h2>
+          <ol class="steps">
+            <li><h3>Hand over</h3><p>The company gives its powers over the token to the Covenant contract.</p></li>
+            <li><h3>Lock</h3><p>It locks the token's original key for good, so every power over the token goes through the contract.</p></li>
+            <li><h3>Repay first</h3><p>It can still take tokens back. If they protect a loan, the lender is repaid in the same transaction, or nothing happens.</p></li>
+          </ol>
+        </section>
 
-      <section class="wrap">
-        <h2>What makes it different</h2>
-        <ul class="rows">
-          <li><b>RWA Guard</b><span>Watches for a freeze or clawback, then pauses the lending pool. It needs nothing from the token company, but the tokens may already be gone.</span></li>
-          <li><b>Covenant</b><span>Stops the clawback unless the lender is repaid in the same transaction. The token company has to opt in.</span></li>
-        </ul>
-      </section>
+        <section class="wrap" aria-labelledby="tour-title">
+          <div class="tour-head">
+            <h2 id="tour-title">Try each part</h2>
+            <div class="buttons">
+              <button id="tour-back" type="button" class="quiet small" aria-label="Back one part">Back</button>
+              <button id="tour-next" type="button" class="quiet small" aria-label="Next part">Next</button>
+            </div>
+          </div>
+          <ul id="tour" class="tour" tabindex="0" aria-labelledby="tour-title">
+            <li><div class="art art-lend" aria-hidden="true"><i></i><i></i><i></i></div><h3>Take out a loan</h3><p>Borrow against test tokens. Then repay, never repay, or let the company try to grab them.</p><a href="#/lending">Open Lending</a></li>
+            <li><div class="art art-check" aria-hidden="true"><i></i><i></i><i></i></div><h3>Check a real token</h3><p>See whether the company behind any Stellar token can freeze it or take it back.</p><a href="#/check">Open Token check</a></li>
+            <li><div class="art art-wallet" aria-hidden="true"><i></i><i></i><i></i></div><h3>Get a wallet</h3><p>Use a test wallet made in one click, or connect your own.</p><a href="#/wallet">Open Wallet</a></li>
+            <li><div class="art art-proof" aria-hidden="true"><i></i><i></i><i></i></div><h3>See the proof</h3><p>Your browser asks Stellar whether each thing we say happened really did.</p><a href="#/proof">Open Proof</a></li>
+            <li><div class="art art-judges" aria-hidden="true"><i></i><i></i><i></i></div><h3>Judge it</h3><p>What works, what doesn't yet, and answers to the hard questions.</p><a href="#/judges">Open Judges</a></li>
+          </ul>
+        </section>
 
-      <section class="wrap">
-        <h2>Check it yourself</h2>
-        <p>These contracts are on Stellar's public test network. The refused attempt is recorded there too.</p>
-        <ul id="contracts"></ul>
-      </section>
+        <section class="wrap">
+          <h2>Who would use it</h2>
+          <ul class="rows">
+            <li><b>Token companies</b><span>People can borrow against their token instead of selling it. They keep the power to take tokens back, and choose which lending pools to protect.</span></li>
+            <li><b>Lending apps</b><span>They can accept tokens they'd otherwise avoid. A pool connects by adding four functions.</span></li>
+            <li><b>Institutional lenders</b><span>The promise is enforced by code, and they can check it on a public ledger before lending.</span></li>
+            <li><b>Tokenization platforms</b><span>They can offer clients a loan-ready version of a token, and leave existing tokens alone.</span></li>
+          </ul>
+        </section>
+
+        <section class="wrap">
+          <h2>What makes it different</h2>
+          <ul class="rows">
+            <li><b>RWA Guard</b><span>Watches for a freeze or clawback, then pauses the lending pool. It needs nothing from the token company, but the tokens may already be gone.</span></li>
+            <li><b>Covenant</b><span>Stops the clawback unless the lender is repaid in the same transaction. The token company has to opt in.</span></li>
+          </ul>
+        </section>
+      </div>
+
+      <div data-page="lending" class="wrap page" hidden></div>
+      <div data-page="check" class="wrap page" hidden></div>
+      <div data-page="wallet" class="wrap page" hidden></div>
+      <div data-page="proof" class="wrap page" hidden></div>
+      <div data-page="judges" class="wrap page" hidden></div>
+      <div data-page="docs" class="wrap page prose" hidden></div>
+      <div data-page="paper" class="wrap page prose" hidden></div>
+      <div data-page="security" class="wrap page prose" hidden></div>
+      <noscript><p class="wrap page">This page needs JavaScript. You can read everything on <a href="https://github.com/jemaa3/covenant">GitHub</a> instead.</p></noscript>
     </main>
 
     <footer>
-      <p class="wrap">A hackathon prototype on Stellar's test network. It hasn't been audited, and all the money here is test money.</p>
+      <div class="wrap">
+        <div class="foot-about">
+          <p class="brand">Covenant</p>
+          <p>A hackathon prototype on Stellar's test network. It hasn't been audited, and all the money here is test money.</p>
+        </div>
+        <nav aria-label="Try it">
+          <h2>Try it</h2>
+          <a href="#/lending">Lending</a>
+          <a href="#/check">Token check</a>
+          <a href="#/wallet">Wallet</a>
+        </nav>
+        <nav aria-label="Learn">
+          <h2>Learn</h2>
+          <a href="#/docs">Docs</a>
+          <a href="#/paper">White paper</a>
+          <a href="#/security">Security and limits</a>
+        </nav>
+        <nav aria-label="Project">
+          <h2>Project</h2>
+          <a href="#/proof">Proof</a>
+          <a href="#/judges">Judges</a>
+          <a href="https://github.com/jemaa3/covenant" target="_blank" rel="noopener">Code on GitHub</a>
+          <a href="https://github.com/jemaa3/covenant/blob/main/LICENSE" target="_blank" rel="noopener">MIT licence</a>
+        </nav>
+      </div>
     </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>

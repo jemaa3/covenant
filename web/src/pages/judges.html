@@ -1,0 +1,50 @@
+<h1>Judges</h1>
+<p class="lead">Start here. Everything below can be checked from this website, with no install.</p>
+
+<section>
+  <h2>Three minutes</h2>
+  <ol class="steps">
+    <li><h3>Play the demo</h3><p>Take the tokens back from two lenders. One loses everything, the other is protected.</p><p><a href="#/">Open the demo</a></p></li>
+    <li><h3>See it's real</h3><p>Your browser asks Stellar about each claim. One of them is a refused transaction on the public ledger.</p><p><a href="#/proof">Open Proof</a></p></li>
+    <li><h3>Check a real fund</h3><p>Pick BENJI from Franklin Templeton. The problem exists on Stellar's main network today.</p><p><a href="#/check">Open Token check</a></p></li>
+  </ol>
+</section>
+
+<section>
+  <h2>How it meets the four criteria</h2>
+  <ul class="rows">
+    <li><b>Working product</b><span>Two contracts on Stellar's test network, 21 contract tests, and a command that replays every scenario on the live network and checks the balances. <a href="#/lending">Take out a loan yourself</a>.</span></li>
+    <li><b>Innovation</b><span>It limits the company's own power, instead of reacting after it's used. The lender is repaid in the same transaction that takes the tokens, or nothing happens.</span></li>
+    <li><b>Market fit</b><span>RedStone counted $3.56 billion of tokenized assets on Stellar, with about 0.1% used to secure loans, and named clawback as one reason. Token check is useful to lenders before any company adopts Covenant.</span></li>
+    <li><b>Code quality</b><span>Small contracts, typed web code, and tests that try to dodge the rule. The limits are written down. <a href="https://github.com/jemaa3/covenant" target="_blank" rel="noopener">Read the code</a>.</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2>Run it yourself</h2>
+  <p>You need Node.js 24 or newer. No wallet, keys or environment variables.</p>
+  <pre class="card"><code>git clone https://github.com/jemaa3/covenant.git
+cd covenant/web
+npm install
+npm run dev</code></pre>
+</section>
+
+<section>
+  <h2>What isn't finished</h2>
+  <ul>
+    <li>It hasn't been audited, and it only runs on the test network.</li>
+    <li>The lending pool is small: one lender, a fixed price and no price feed.</li>
+    <li>No company, lending app or lender has committed to using it yet.</li>
+  </ul>
+  <p><a href="#/security">See every limit</a></p>
+</section>
+
+<section>
+  <h2>Hard questions</h2>
+  <details><summary>How does the contract enforce repayment?</summary><p>Only the guard contract can take tokens out of the pool. Its normal seize function refuses any protected pool. The other route pays the borrower's whole debt, releases the tokens and takes them, all in one transaction. If any part fails, everything is undone.</p></details>
+  <details><summary>Can a company get around it?</summary><p>Not for tokens in an approved pool, as long as the pool's own code is sound. The old key can't reach tokens held by a contract. The company can't freeze or remove the pool, or leave Covenant, while a loan is open. The guard has no upgrade function. The company can still create new tokens, and can take tokens from ordinary wallets.</p></details>
+  <details><summary>What if the borrower never repays?</summary><p>Once the loan is overdue, anyone can pay the lender in full and receive tokens worth the debt plus 5%. The rest stays with the borrower. The lender gets money and never has to hold the tokens, so they're protected the whole time. This depends on a buyer turning up.</p></details>
+  <details><summary>What if the lending pool is malicious?</summary><p>The guard believes the debt a pool reports, so the company must review a pool before approving it. The company sets the most it will pay, and its signature covers the exact amount. A bad pool can still lie about a debt or block a seizure.</p></details>
+  <details><summary>How does it work with Stellar's own clawback?</summary><p>It uses it. Stellar lets a contract be the admin of a token. The guard takes that role and calls the normal clawback, with one rule in front.</p></details>
+  <details><summary>How is it different from RWA Guard?</summary><p>RWA Guard watches for a freeze or clawback and then pauses the lending pool. It needs nothing from the company, and it already works with Blend's code. Covenant stops the clawback unless the lender is repaid, but the company has to opt in. The two could work together.</p></details>
+</section>

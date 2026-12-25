@@ -1,0 +1,60 @@
+<h1>White paper</h1>
+<p class="lead">Covenant: making a token company's clawback safe for lenders. Version 1, December 2026.</p>
+<p class="no-print"><button type="button" class="quiet small" onclick="print()">Print or save as PDF</button></p>
+
+<h2>Summary</h2>
+<p>Companies that issue regulated tokens often keep the power to freeze them or take them back. That power makes the tokens risky as security for a loan: the company can remove them and leave the lender with an unpaid debt. Covenant is a smart contract on Stellar that holds this power for the company and adds one rule. Tokens that protect a loan can only be taken if the lender is repaid in full in the same transaction.</p>
+
+<h2>1. The problem</h2>
+<p>On Stellar, a company can switch on clawback for its token. It can then burn that token from a holder without their agreement. Funds and other regulated assets use this to follow court orders, fix mistakes and recover lost tokens.</p>
+<p>A lender faces a different picture. The security behind a loan can disappear at any time, for reasons that have nothing to do with the borrower's debt. The loan remains, and nothing stands behind it.</p>
+<p>In October 2026, RedStone Research counted $3.56 billion of tokenized assets on Stellar. About $4.2 million, or 0.1%, was used as security for loans. Clawback was one of the reasons it gave, along with freezing, holder approval and slow redemption. Covenant addresses the first two.</p>
+
+<h2>2. The design</h2>
+<p>Every Stellar asset has a built-in contract with an admin. The admin can create tokens, freeze holders and take tokens back. The role can be moved to another contract. Covenant's <b>guard</b> is a contract made to hold it.</p>
+<p>The company hands the role to the guard, then locks its original key. The guard keeps a list of approved lending pools and follows these rules:</p>
+<ul>
+  <li><b>Ordinary wallets.</b> The company can freeze them and take tokens back, as before.</li>
+  <li><b>Approved pools.</b> A direct seizure or freeze is refused.</li>
+  <li><b>Repay and seize.</b> The guard asks the pool what the borrower owes, pays it from the company's account, and takes the tokens. On Stellar a transaction succeeds completely or not at all, so there is no moment when the tokens are gone and the lender is unpaid.</li>
+  <li><b>Leaving.</b> The company can move its powers elsewhere only after public notice and once no loan is open. New loans stop as soon as notice is given.</li>
+</ul>
+
+<h2>3. When the borrower never repays</h2>
+<p>A lender who claims overdue tokens would hold them in an ordinary wallet, where the company could take them. So the pool offers a safer route. Once a loan is overdue, anyone can pay the debt in full. They receive tokens worth the debt plus 5%, up to what the borrower put in. Anything left stays with the borrower.</p>
+<p>The lender receives money and never holds the tokens. The tokens stay protected until the moment they're sold. This depends on a buyer who wants them at that price.</p>
+
+<h2>4. Ways to attack it</h2>
+<div class="table" tabindex="0"><table>
+  <thead><tr><th>Attempt</th><th>What happens</th></tr></thead>
+  <tbody>
+    <tr><td>Seize or freeze the pool directly</td><td>The guard refuses.</td></tr>
+    <tr><td>Use the token's original key on the pool</td><td>Fails. The built-in clawback only reaches ordinary wallets, and the token's contract only obeys the guard.</td></tr>
+    <tr><td>Remove the pool or leave during a loan</td><td>The guard refuses until every loan is closed.</td></tr>
+    <tr><td>Change the guard's code</td><td>It has no upgrade function.</td></tr>
+    <tr><td>Approve a dishonest pool</td><td>Possible. The company, lenders and borrowers must all trust the pool's code.</td></tr>
+    <tr><td>Create many new tokens</td><td>Possible. It can lower the token's value. Covenant doesn't prevent it.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>5. Why a company would agree</h2>
+<p>Someone who can borrow against a token has less reason to sell it. That can make the token more attractive to hold. The cost is small if seizures are rare: the company keeps its powers over ordinary wallets, and when it does take a pool's tokens, it pays the debt and receives the tokens in return.</p>
+<p>It doesn't need to change an existing token. It can offer a separate, loan-ready version. This is our reasoning, not customer feedback. No company has committed to it yet.</p>
+
+<h2>6. What it doesn't solve</h2>
+<p>Covenant doesn't price tokens, find buyers or make redemption faster. Repaying first may not suit every court order or sanctions rule, and no lawyer or company has reviewed it. It is an unaudited prototype on the test network. <a href="#/security">The full list of limits</a> is kept up to date.</p>
+
+<h2>7. What comes next</h2>
+<ol>
+  <li>Get feedback from a token company and its lawyers.</li>
+  <li>Add a price feed, and let buyers act before the due date if the token's value falls.</li>
+  <li>Connect an existing lending app instead of our own small pool.</li>
+  <li>Get an independent audit before any real money is involved.</li>
+</ol>
+
+<h2>Sources</h2>
+<ul>
+  <li><a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone Research on tokenized assets on Stellar</a>, data from 16 October 2026</li>
+  <li><a href="https://developers.stellar.org/docs/build/guides/transactions/clawbacks" target="_blank" rel="noopener">Stellar documentation on clawbacks</a></li>
+  <li><a href="https://developers.stellar.org/docs/build/guides/tokens/custom-sac-admin" target="_blank" rel="noopener">Stellar documentation on moving a token's admin role</a></li>
+</ul>
