@@ -4,6 +4,8 @@
 
 Covenant is a smart contract on Stellar. A token's issuer hands it the token's admin powers, then locks its own key. The issuer can still seize tokens. If those tokens back a loan, the lender is repaid in the same transaction, or nothing happens.
 
+**[Try the live demo](https://covenant-stellar.vercel.app)**. No wallet needed.
+
 ## The problem
 
 Issuers of regulated tokens keep the power to freeze and claw back balances. They often need it for legal reasons. But a lender who accepts such a token as collateral can lose it overnight.
@@ -12,7 +14,7 @@ In October 2026, [RedStone Research](https://www.redstone.finance/research/next-
 
 **Who it's for:** issuers who want their token to be one people can borrow against. An issuer can launch a separate "loan-ready" version and leave its existing token alone.
 
-## Try it
+## Run it yourself
 
 You need [Node.js](https://nodejs.org) 24 or newer. You don't need a wallet or any keys.
 

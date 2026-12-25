@@ -74,7 +74,14 @@ header {
 }
 
 .brand {
+  display: flex;
+  justify-content: space-between;
   font-weight: 700;
+}
+
+.brand a {
+  color: inherit;
+  font-weight: 500;
 }
 
 h1 {
