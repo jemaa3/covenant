@@ -20,21 +20,21 @@ interface InstanceJson {
 }
 
 /** Null when the contract was never deployed. */
-export async function contractFacts(servers: string[], id: string): Promise<ContractFacts | null> {
-  let problem: unknown;
-  for (const url of servers) {
-    try {
-      const entry = await new rpc.Server(url).getContractData(id, xdr.ScVal.scvLedgerKeyContractInstance());
-      const { executable, storage } = (JSON.parse(JSON.stringify(entry.val)) as InstanceJson).contract_data.val.contract_instance;
-      const admin = storage?.find((s) => s.key.vec?.[0]?.symbol === "Admin")?.val.address ?? null;
-      return { codeHash: typeof executable === "string" ? null : executable.wasm, admin };
-    } catch (error) {
-      if (/not found/i.test(String((error as Error)?.message ?? JSON.stringify(error)))) return null;
-      problem = error;
-    }
+async function askServer(url: string, id: string): Promise<ContractFacts | null> {
+  try {
+    const entry = await new rpc.Server(url).getContractData(id, xdr.ScVal.scvLedgerKeyContractInstance());
+    const { executable, storage } = (JSON.parse(JSON.stringify(entry.val)) as InstanceJson).contract_data.val.contract_instance;
+    const admin = storage?.find((s) => s.key.vec?.[0]?.symbol === "Admin")?.val.address ?? null;
+    return { codeHash: typeof executable === "string" ? null : executable.wasm, admin };
+  } catch (error) {
+    if (/not found/i.test(String((error as Error)?.message ?? JSON.stringify(error)))) return null;
+    throw error;
   }
-  throw problem;
 }
+
+/** Asks every server at once and takes the first answer, so one slow server doesn't hold anyone up. */
+export const contractFacts = (servers: string[], id: string): Promise<ContractFacts | null> =>
+  Promise.any(servers.map((url) => askServer(url, id)));
 
 export interface Account {
   home_domain?: string;
