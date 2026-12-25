@@ -31,6 +31,7 @@
     <tr><td>Seize or freeze the pool directly</td><td>The guard refuses.</td></tr>
     <tr><td>Use the token's original key on the pool</td><td>Fails. The built-in clawback only reaches ordinary wallets, and the token's contract only obeys the guard.</td></tr>
     <tr><td>Remove the pool or leave during a loan</td><td>The guard refuses until every loan is closed.</td></tr>
+    <tr><td>Empty a pool, remove it, take leftover tokens, then bring it back</td><td>Worked in our first version. Now the pool refuses to lend until it holds every token it has recorded.</td></tr>
     <tr><td>Change the guard's code</td><td>It has no upgrade function.</td></tr>
     <tr><td>Approve a dishonest pool</td><td>Possible. The company, lenders and borrowers must all trust the pool's code.</td></tr>
     <tr><td>Create many new tokens</td><td>Possible. It can lower the token's value. Covenant doesn't prevent it.</td></tr>
@@ -48,7 +49,7 @@
 <ol>
   <li>Get feedback from a token company and its lawyers.</li>
   <li>Add a price feed, and let buyers act before the due date if the token's value falls.</li>
-  <li>Connect an existing lending app instead of our own small pool.</li>
+  <li>Connect an existing lending app instead of our own small pool. <a href="https://github.com/jemaa3/covenant/blob/main/docs/BLEND.md" target="_blank" rel="noopener">What Blend would need</a>.</li>
   <li>Get an independent audit before any real money is involved.</li>
 </ol>
 

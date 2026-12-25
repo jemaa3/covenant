@@ -81,6 +81,11 @@ macro_rules! refused {
     };
 }
 
+// After the macro, so they can use it.
+mod attacks;
+mod loans;
+mod random;
+
 #[test]
 fn seizing_pledged_collateral_is_refused() {
     let w = world(0);
@@ -401,4 +406,36 @@ fn loans_are_capped_and_single() {
         w.pool.try_borrow(&other, &(100 * ONE), &(70 * ONE + 1)),
         PoolError::TooLittleCollateral
     );
+}
+
+/// The company removes an emptied pool, takes leftover tokens directly, then
+/// brings the pool back. The next borrower's collateral must not be used to
+/// pay the first borrower.
+#[test]
+fn a_returning_pool_cannot_lend_with_missing_collateral() {
+    let w = world(0);
+    w.pool.repay(&w.borrower, &w.borrower);
+    w.guard.close_pool(&w.pool.address);
+    w.guard.remove_pool(&w.pool.address);
+    w.guard.seize(&w.pool.address, &(1_000 * ONE));
+    w.guard.approve_pool(&w.pool.address);
+    let victim = Address::generate(&w.env);
+    w.guard.mint(&victim, &(1_000 * ONE));
+    refused!(
+        w.pool.try_borrow(&victim, &(1_000 * ONE), &(700 * ONE)),
+        PoolError::CollateralMissing
+    );
+    // Lending works again once the missing tokens are put back.
+    w.guard.mint(&w.pool.address, &(1_000 * ONE));
+    w.pool.borrow(&victim, &(1_000 * ONE), &(700 * ONE));
+    w.pool.withdraw_collateral(&w.borrower);
+    assert_eq!(w.fund.balance(&w.pool.address), 1_000 * ONE);
+}
+
+/// Approving something that isn't a pool would block the exit for ever.
+#[test]
+fn only_a_working_pool_can_be_approved() {
+    let w = world(0);
+    let wallet = Address::generate(&w.env);
+    assert!(w.guard.try_approve_pool(&wallet).is_err());
 }

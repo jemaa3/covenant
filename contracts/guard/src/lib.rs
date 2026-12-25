@@ -51,6 +51,8 @@ pub enum Error {
     ExitAlreadyProposed = 9,
     NoticeNotOver = 10,
     InvalidAmount = 11,
+    /// The pool took the repayment but still reports a debt.
+    DebtNotCleared = 12,
 }
 
 #[contracttype]
@@ -94,6 +96,11 @@ pub struct PoolChanged {
     pub pool: Address,
     pub approved: bool,
     pub open: bool,
+}
+
+#[contractevent]
+pub struct IssuerChanged {
+    pub new_issuer: Address,
 }
 
 #[contractevent]
@@ -169,6 +176,14 @@ impl Guard {
         } else {
             0
         };
+        // An approved pool is reviewed code, but the lender's repayment is the
+        // whole point of this contract, so check it.
+        if repaid > max_repayment {
+            panic_with_error!(&env, Error::RepaymentTooHigh);
+        }
+        if client.debt(&borrower) != 0 {
+            panic_with_error!(&env, Error::DebtNotCleared);
+        }
         client.release_to_guard(&borrower, &amount);
         token(&env).clawback(&pool, &amount);
         RepaidAndSeized {
@@ -191,8 +206,19 @@ impl Guard {
         token(&env).set_authorized(&holder, &!frozen);
     }
 
+    /// Moves the issuer role to a new key, which must also sign. The new key is
+    /// bound by the same rules.
+    pub fn change_issuer(env: Env, new_issuer: Address) {
+        issuer_only(&env);
+        new_issuer.require_auth();
+        env.storage().instance().set(&Key::Issuer, &new_issuer);
+        IssuerChanged { new_issuer }.publish(&env);
+    }
+
     // --- Pools ---------------------------------------------------------------
 
+    /// Starts protecting a pool. An address that can't report its loans is
+    /// refused, because it would block `remove_pool` and `finish_exit` for ever.
     pub fn approve_pool(env: Env, pool: Address) {
         issuer_only(&env);
         let mut all = pools(&env);
@@ -202,6 +228,7 @@ impl Guard {
         if all.len() >= MAX_POOLS {
             panic_with_error!(&env, Error::TooManyPools);
         }
+        require_no_loans(&env, &pool);
         all.set(pool.clone(), true);
         save_pools(&env, &all);
         pool_changed(&env, pool, true, true);

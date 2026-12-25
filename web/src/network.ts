@@ -51,7 +51,7 @@ const isMissing = (error: unknown) => /not found/i.test(messageOf(error));
 const isBusy = (error: unknown) => /retry later|queue full|too many|fetch|network|timed? ?out|\b(429|50[234])\b/i.test(messageOf(error));
 
 /** The public test server is often busy. Asks again a few times before giving up. */
-async function patient<T>(ask: () => Promise<T>, worthRetrying = isBusy): Promise<T> {
+export async function patient<T>(ask: () => Promise<T>, worthRetrying = isBusy): Promise<T> {
   for (let attempt = 1; ; attempt++) {
     try {
       return await ask();

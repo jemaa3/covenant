@@ -167,7 +167,7 @@ main:focus,
 
 .hero .wrap {
   position: relative;
-  padding-block: clamp(36px, 6.5vw, 84px);
+  padding-block: clamp(30px, 4.2vw, 54px);
 }
 
 .hero h1,
@@ -300,6 +300,33 @@ progress {
   width: 100%;
   height: 8px;
   accent-color: var(--blue);
+}
+
+/* Where you are in the demo. Joins the three steps with a line. */
+.track {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.track li {
+  padding-top: 7px;
+  border-top: 4px solid var(--line);
+  color: var(--soft);
+}
+
+.track .done {
+  border-color: var(--blue);
+}
+
+.track [aria-current] {
+  border-color: var(--blue);
+  color: var(--blue);
+  font-weight: 700;
 }
 
 .lanes {
@@ -493,6 +520,46 @@ progress {
 code {
   color: var(--soft);
   font-size: 15px;
+}
+
+/* Records of real transactions */
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 18px;
+  margin-block: 22px 14px;
+}
+
+.receipt.refused {
+  background: var(--bad-panel);
+}
+
+.receipt.refused h3 {
+  color: var(--bad);
+}
+
+.receipt:not(.refused) h3 {
+  color: var(--blue);
+}
+
+.receipt code {
+  overflow-wrap: anywhere;
+}
+
+.receipt h3 {
+  margin-top: 4px;
+  font-size: 24px;
+  letter-spacing: -0.01em;
+}
+
+.receipt ol {
+  margin: 12px 0 0;
+  padding-left: 1.3em;
+}
+
+.receipt li {
+  padding-block: 3px;
 }
 
 /* Carousel */
@@ -915,30 +982,208 @@ input[type="text"] {
 
 /* Proof */
 
-.claims {
-  margin: 0 0 28px;
+.proof-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 18px;
+}
+
+.proof-top .status {
+  margin: 0;
+}
+
+.page > h2 {
+  margin-top: 48px;
+}
+
+.network dd {
+  max-width: none;
+}
+
+.contracts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 18px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.page > div > h2 {
-  margin-top: 24px;
-}
-
-.claims li {
+.contracts li {
   display: grid;
-  grid-template-columns: 6.5em minmax(0, 1fr) auto;
-  gap: 2px 18px;
-  padding-block: 11px;
-  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 18px;
+  border-radius: 12px;
+  background: var(--panel);
 }
 
-.claims .good b {
+.contracts p {
+  grid-column: 1 / -1;
+}
+
+.mark {
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.mark.yes {
+  color: var(--blue);
+  font-weight: 650;
+}
+
+.mark.yes::before {
+  content: "✓ ";
+}
+
+.mark.no {
+  color: var(--bad);
+  font-weight: 650;
+}
+
+.filters {
+  margin-top: 16px;
+}
+
+.filters [aria-pressed="true"] {
+  background: var(--blue);
+  color: var(--on-blue);
+}
+
+.group h3 {
+  margin: 26px 0 8px;
+}
+
+.records[data-show="went"] .refused,
+.records[data-show="refused"] .went {
+  display: none;
+}
+
+.record {
+  padding: 0;
+}
+
+.record summary {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) 12em 6.5em;
+  gap: 2px 18px;
+  align-items: baseline;
+  padding-block: 13px;
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.record summary:hover span:first-of-type {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.record summary .mark {
+  text-align: right;
+}
+
+.record.went summary b {
   color: var(--blue);
 }
 
-.claims .bad b {
+.record.refused summary b {
   color: var(--bad);
+}
+
+.record .facts {
+  margin: 0 0 18px;
+  padding: 6px 18px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+
+.record .facts div {
+  grid-template-columns: 9em minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.record .facts div:first-child {
+  border-top: 0;
+}
+
+.record .facts dd {
+  max-width: none;
+  font-weight: 400;
+  text-align: left;
+}
+
+.events {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.events li {
+  display: grid;
+  grid-template-columns: 8em 10em minmax(0, 1fr);
+  gap: 2px 14px;
+  padding-block: 4px;
+  overflow-wrap: anywhere;
+}
+
+.records + .note {
+  max-width: 76ch;
+  margin-top: 24px;
+}
+
+/* Judges */
+
+.split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 24px 48px;
+  align-items: start;
+}
+
+.split h3 + p,
+.split p + h3 {
+  margin-block: 6px 18px;
+}
+
+.split ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+}
+
+.split li {
+  padding-block: 5px;
+}
+
+.diagram {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  height: auto;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 18px 36px;
+  margin: 0 0 18px;
+}
+
+.numbers div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.numbers dd {
+  margin: 0;
+  font-size: 40px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
 }
 
 /* Reading */
@@ -1128,12 +1373,32 @@ footer nav a {
     padding-inline: 10px;
   }
 
-  .claims li {
+  .record summary {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .claims b {
+  .record summary > span:first-of-type {
     grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .record summary code {
+    display: none;
+  }
+
+  .record .facts div,
+  .events li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+
+  .facts.network div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .facts.network dd {
+    text-align: left;
   }
 
   /* Keep the button in reach while the lanes change underneath it. */
@@ -1197,6 +1462,17 @@ footer nav a {
   .verdict {
     min-height: 5em;
     font-size: 16px;
+  }
+}
+
+@media (max-width: 350px) {
+  .bar .brand {
+    font-size: 17px;
+  }
+
+  .bar .small {
+    padding-inline: 7px;
+    font-size: 15px;
   }
 }
 

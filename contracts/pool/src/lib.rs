@@ -42,6 +42,8 @@ pub enum Error {
     DebtNotRepaid = 107,
     NotDueYet = 108,
     InvalidTerms = 109,
+    /// The pool holds fewer tokens than it owes to earlier borrowers.
+    CollateralMissing = 110,
 }
 
 #[contracttype]
@@ -74,7 +76,10 @@ enum Key {
     Collateral,
     Cash,
     Terms,
+    /// Total principal lent out.
     Outstanding,
+    /// Total collateral recorded for all borrowers.
+    Pledged,
     Loan(Address),
 }
 
@@ -123,7 +128,11 @@ impl Pool {
         cash: Address,
         terms: Terms,
     ) {
-        if terms.price <= 0 || terms.max_ltv_bps == 0 || i128::from(terms.max_ltv_bps) > BPS {
+        if terms.price <= 0
+            || terms.max_ltv_bps == 0
+            || i128::from(terms.max_ltv_bps) > BPS
+            || terms.term_secs == 0
+        {
             panic_with_error!(&env, Error::InvalidTerms);
         }
         let s = env.storage().instance();
@@ -133,6 +142,7 @@ impl Pool {
         s.set(&Key::Cash, &cash);
         s.set(&Key::Terms, &terms);
         s.set(&Key::Outstanding, &0i128);
+        s.set(&Key::Pledged, &0i128);
     }
 
     /// The lender adds money to lend.
@@ -167,6 +177,13 @@ impl Pool {
         if find_loan(&env, &borrower).is_some() {
             panic_with_error!(&env, Error::LoanExists);
         }
+        // Between `remove_pool` and a later `approve_pool` the issuer can take
+        // debt-free tokens from here. Without this check, the next borrower's
+        // collateral would pay for the missing ones.
+        let fund = TokenClient::new(&env, &token);
+        if fund.balance(&pool) < Self::pledged(env.clone()) {
+            panic_with_error!(&env, Error::CollateralMissing);
+        }
         let terms = Self::terms(env.clone());
         let limit = collateral * terms.price / PRICE_SCALE * i128::from(terms.max_ltv_bps) / BPS;
         if principal > limit {
@@ -184,8 +201,9 @@ impl Pool {
                 due_at: now + terms.term_secs,
             },
         );
-        add_outstanding(&env, principal);
-        TokenClient::new(&env, &token).transfer(&borrower, &pool, &collateral);
+        add(&env, &Key::Outstanding, principal);
+        add(&env, &Key::Pledged, collateral);
+        fund.transfer(&borrower, &pool, &collateral);
         cash(&env).transfer(&pool, &borrower, &principal);
         Borrowed {
             borrower,
@@ -205,7 +223,7 @@ impl Pool {
             panic_with_error!(&env, Error::NoLoan);
         }
         let amount = owed(&env, &loan);
-        add_outstanding(&env, -loan.principal);
+        add(&env, &Key::Outstanding, -loan.principal);
         loan.principal = 0;
         save_loan(&env, &borrower, &loan);
         cash(&env).transfer(&payer, env.current_contract_address(), &amount);
@@ -223,6 +241,7 @@ impl Pool {
         borrower.require_auth();
         let loan = require_repaid(&env, &borrower);
         remove_loan(&env, &borrower);
+        add(&env, &Key::Pledged, -loan.collateral);
         collateral(&env).transfer(&env.current_contract_address(), &borrower, &loan.collateral);
     }
 
@@ -240,7 +259,8 @@ impl Pool {
         let worth = paid * (BPS + BUYER_BONUS_BPS) * PRICE_SCALE / (BPS * price);
         let sold = worth.min(loan.collateral);
 
-        add_outstanding(&env, -loan.principal);
+        add(&env, &Key::Outstanding, -loan.principal);
+        add(&env, &Key::Pledged, -sold);
         loan.principal = 0;
         loan.collateral -= sold;
         if loan.collateral == 0 {
@@ -268,7 +288,8 @@ impl Pool {
         let lender = lender_only(&env);
         let loan = require_overdue(&env, &borrower);
         remove_loan(&env, &borrower);
-        add_outstanding(&env, -loan.principal);
+        add(&env, &Key::Outstanding, -loan.principal);
+        add(&env, &Key::Pledged, -loan.collateral);
         collateral(&env).transfer(&env.current_contract_address(), &lender, &loan.collateral);
         Defaulted {
             borrower,
@@ -286,6 +307,7 @@ impl Pool {
         if amount > loan.collateral {
             panic_with_error!(&env, Error::InvalidAmount);
         }
+        add(&env, &Key::Pledged, -amount);
         loan.collateral -= amount;
         if loan.collateral == 0 {
             remove_loan(&env, &borrower);
@@ -300,6 +322,11 @@ impl Pool {
 
     pub fn outstanding(env: Env) -> i128 {
         env.storage().instance().get(&Key::Outstanding).unwrap()
+    }
+
+    /// Collateral recorded for all borrowers together.
+    pub fn pledged(env: Env) -> i128 {
+        env.storage().instance().get(&Key::Pledged).unwrap()
     }
 
     pub fn loan(env: Env, borrower: Address) -> Option<Loan> {
@@ -387,10 +414,10 @@ fn remove_loan(env: &Env, borrower: &Address) {
         .remove(&Key::Loan(borrower.clone()));
 }
 
-fn add_outstanding(env: &Env, change: i128) {
+fn add(env: &Env, total: &Key, change: i128) {
     let s = env.storage().instance();
-    let now: i128 = s.get(&Key::Outstanding).unwrap();
-    s.set(&Key::Outstanding, &(now + change));
+    let now: i128 = s.get(total).unwrap();
+    s.set(total, &(now + change));
 }
 
 fn require_positive(env: &Env, amount: i128) {

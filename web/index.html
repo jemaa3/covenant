@@ -31,6 +31,7 @@
           <a href="#/wallet">Wallet</a>
           <a href="#/proof">Proof</a>
           <a href="#/judges">Judges</a>
+          <a href="#/docs">Docs</a>
         </nav>
         <button id="theme" type="button" class="quiet small"></button>
       </div>
@@ -60,6 +61,11 @@
             </div>
             <progress id="progress" aria-label="Setup progress" hidden></progress>
           </div>
+          <ol id="track" class="track" aria-label="Demo steps">
+            <li>Lend</li>
+            <li>Take back</li>
+            <li>Repay first</li>
+          </ol>
           <div class="lanes">
             <article id="plain">
               <h3>Without Covenant</h3>
@@ -99,6 +105,16 @@
           </ol>
         </section>
 
+        <section class="wrap">
+          <h2>One transaction. All of it, or none of it.</h2>
+          <p class="lead">These two really happened on Stellar's test network. The company called one function, was refused, then called the other.</p>
+          <div class="pair">
+            <article id="record-refused" class="card receipt refused"></article>
+            <article id="record-settled" class="card receipt"></article>
+          </div>
+          <p class="note"><a href="#/proof">See all 13 transactions on the Proof page</a></p>
+        </section>
+
         <section class="wrap" aria-labelledby="tour-title">
           <div class="tour-head">
             <h2 id="tour-title">Try each part</h2>
@@ -129,7 +145,7 @@
         <section class="wrap">
           <h2>What makes it different</h2>
           <ul class="rows">
-            <li><b>RWA Guard</b><span>Watches for a freeze or clawback, then pauses the lending pool. It needs nothing from the token company, but the tokens may already be gone.</span></li>
+            <li><b><a href="https://github.com/Khalid-000-ME/RWA-Guard" target="_blank" rel="noopener">RWA Guard</a></b><span>Watches for a freeze or clawback, then pauses the lending pool. It needs nothing from the token company, but the tokens may already be gone.</span></li>
             <li><b>Covenant</b><span>Stops the clawback unless the lender is repaid in the same transaction. The token company has to opt in.</span></li>
           </ul>
         </section>

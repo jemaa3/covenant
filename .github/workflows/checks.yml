@@ -1,0 +1,49 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt,llvm-tools
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - uses: taiki-e/install-action@cargo-llvm-cov
+      - name: Tests and coverage
+        run: |
+          cargo llvm-cov --workspace --ignore-filename-regex 'test' --fail-under-lines 95 | tee coverage.txt
+          echo "::notice title=Coverage::$(grep TOTAL coverage.txt | tr -s ' ')"
+          echo "::notice title=Tests::$(grep -h 'test result' coverage.txt | head -1)"
+
+  website:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: The recorded code hashes match the contracts in this repository
+        run: |
+          node -e '
+            const { createHash } = require("node:crypto");
+            const { readFileSync } = require("node:fs");
+            const saved = require("./src/wasm-hashes.json");
+            for (const name of ["guard", "pool"]) {
+              const real = createHash("sha256").update(readFileSync(`../wasm/covenant_${name}.wasm`)).digest("hex");
+              if (real !== saved[name]) throw new Error(`${name} does not match`);
+            }
+          '

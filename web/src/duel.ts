@@ -159,7 +159,17 @@ const STEPS: Step[] = [
 
 let at = -1; // -1 is the opening screen
 
+/** Marks which of the three steps is done, and which is next. */
+function track() {
+  [...byId("track").children].forEach((li, i) => {
+    li.className = i < at ? "done" : "";
+    if (i === at) li.setAttribute("aria-current", "step");
+    else li.removeAttribute("aria-current");
+  });
+}
+
 function showStep() {
+  track();
   const step = STEPS[at];
   mainButton.textContent = step?.button ?? "Start again";
   hint.textContent = step?.hint ?? "One lender lost everything. The other got every dollar back. That's Covenant.";
@@ -167,6 +177,7 @@ function showStep() {
 
 function opening(message = "You're the company that made these tokens. See what happens when you take them back.") {
   at = -1;
+  track();
   hint.textContent = message;
   mainButton.textContent = "Play the demo";
   sideButton.textContent = "Run it live";
@@ -234,7 +245,7 @@ mainButton.addEventListener("click", () => {
   if (!step) return opening();
   void attempt(step.busy, async () => {
     await step.run();
-    at++;
+    at++; // showStep, which runs next, redraws the step markers
   });
 });
 

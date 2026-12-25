@@ -1,73 +1,179 @@
 /** Checks our claims against the Stellar test network, from the visitor's own browser. */
-import { EXPLORER, button, element, link } from "./dom.ts";
+import { EXPLORER, button, element, link, short } from "./dom.ts";
 import lastRun from "./last-run.json";
 import { contractFacts, getJson, isLocked, type Account } from "./ledger.ts";
+import { patient } from "./network.ts";
 import wasm from "./wasm-hashes.json";
 
 const HORIZON = "https://horizon-testnet.stellar.org";
 const RPC = ["https://soroban-testnet.stellar.org"];
-const { contracts: c, transactions: t, oldKey } = lastRun;
+const { contracts: c, oldKey } = lastRun;
+
+type Entry = (typeof lastRun.history)[number] & { contract?: string; error?: number };
+const HISTORY = lastRun.history as Entry[];
+
+/** What the guard's error numbers mean. The full list is in the docs. */
+const ERRORS: Record<number, string> = {
+  1: "These tokens protect a loan.",
+  7: "The pool is still open, so its protection can't be removed.",
+};
 
 interface Claim {
-  text: string;
-  path: string;
+  /** Where the page shows the answer. */
+  mark: HTMLElement;
   holds: () => Promise<boolean>;
 }
 
-const tx = (text: string, hash: string, successful = true): Claim => ({
-  text,
-  path: `tx/${hash}`,
-  holds: async () => (await getJson<{ successful: boolean }>(`${HORIZON}/transactions/${hash}`))?.successful === successful,
-});
-const code = (text: string, id: string, hash: string): Claim => ({
-  text,
-  path: `contract/${id}`,
-  holds: async () => (await contractFacts(RPC, id))?.codeHash === hash,
-});
-
-const GROUPS: [string, Claim[]][] = [
-  [
-    "Covenant is in control",
-    [
-      code("The guard contract runs the code in our repository", c.guard, wasm.guard),
-      code("So does the lending pool", c.pool, wasm.pool),
-      { text: "The guard holds the token's powers", path: `contract/${c.token}`, holds: async () => (await contractFacts(RPC, c.token))?.admin === c.guard },
-      {
-        text: "The company's old key is locked",
-        path: `account/${oldKey}`,
-        holds: async () => {
-          const account = await getJson<Account>(`${HORIZON}/accounts/${oldKey}`);
-          return account !== null && isLocked(account);
-        },
-      },
-      tx("The company handed over its powers", t.handover),
-      tx("Then it locked its key", t.lock),
-    ],
-  ],
-  ["Without Covenant", [tx("The lender got 1,000 tokens as security", t.plainLoan), tx("The company took them all back", t.plainSeizure)]],
-  [
-    "With Covenant",
-    [
-      tx("The borrower took out the same loan", t.loan),
-      tx("The company tried to take the tokens, and failed", t.refused, false),
-      tx("It repaid the lender and got them", t.settled),
-      tx("Another borrower never repaid, and a buyer paid the lender", t.defaultSale),
-    ],
-  ],
+const CONTRACTS: { name: string; claim: string; id: string; path?: string; holds: () => Promise<boolean> }[] = [
+  {
+    name: "Covenant guard",
+    claim: "Runs the code in our repository",
+    id: c.guard,
+    holds: async () => (await contractFacts(RPC, c.guard))?.codeHash === wasm.guard,
+  },
+  {
+    name: "Lending pool",
+    claim: "Runs the code in our repository",
+    id: c.pool,
+    holds: async () => (await contractFacts(RPC, c.pool))?.codeHash === wasm.pool,
+  },
+  {
+    name: "Token",
+    claim: "Obeys the guard and nobody else",
+    id: c.token,
+    holds: async () => (await contractFacts(RPC, c.token))?.admin === c.guard,
+  },
+  {
+    name: "The company's old key",
+    claim: "Locked, so nobody can use it",
+    id: oldKey,
+    path: "account",
+    holds: async () => {
+      const account = await getJson<Account>(`${HORIZON}/accounts/${oldKey}`);
+      return account !== null && isLocked(account);
+    },
+  },
 ];
 
+const inLedger = (e: Entry) => async () => {
+  const tx = await getJson<{ successful: boolean; ledger: number }>(`${HORIZON}/transactions/${e.hash}`);
+  return tx?.successful === e.ok && tx.ledger === e.ledger;
+};
+
+const utc = (time: string) =>
+  `${new Date(time).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "medium", timeZone: "UTC" })} UTC`;
+
+function fact(list: HTMLElement, name: string, ...value: (string | Node)[]) {
+  const row = element("div");
+  const dd = element("dd");
+  dd.append(...value);
+  row.append(element("dt", name), dd);
+  list.append(row);
+  return dd;
+}
+
+function copyButton(text: string, name: string) {
+  const b = button("Copy", () => {
+    navigator.clipboard.writeText(text).then(
+      () => (b.textContent = "Copied"),
+      () => (b.textContent = "Select it instead"),
+    );
+    setTimeout(() => (b.textContent = "Copy"), 2_000);
+  }, true);
+  b.classList.add("small");
+  b.setAttribute("aria-label", `Copy the address: ${name}`);
+  return b;
+}
+
+/** One transaction. Opens to show what Stellar recorded. */
+function row(e: Entry, claims: Claim[]) {
+  const box = element("details", "", `record ${e.ok ? "went" : "refused"}`);
+  const mark = element("span", "", "mark");
+  const top = element("summary");
+  top.append(element("b", e.ok ? "Went through" : "Refused"), element("span", e.what), element("code", e.call), mark);
+  claims.push({ mark, holds: inLedger(e) });
+
+  const facts = element("dl", "", "facts");
+  if (e.error !== undefined) fact(facts, "Reason", `Error ${e.error}. ${ERRORS[e.error] ?? ""}`);
+  fact(facts, "Called", element("code", e.call), e.contract ? " on contract " : " (built into Stellar)", ...(e.contract ? [link(short(e.contract), `${EXPLORER}/contract/${e.contract}`)] : []));
+  fact(facts, "Ledger", e.ledger.toLocaleString("en-US"));
+  fact(facts, "Time", utc(e.time));
+  fact(facts, "Transaction", link(e.hash, `${EXPLORER}/tx/${e.hash}`)).className = "address";
+  if (e.events.length) {
+    const list = element("ol", "", "events");
+    e.events.forEach((event) => {
+      const li = element("li");
+      li.append(element("b", event.from), element("code", event.name), element("span", event.data));
+      list.append(li);
+    });
+    fact(facts, "Events, in order", list).className = "full";
+  } else if (!e.ok) fact(facts, "Events", "None, because nothing happened.");
+  box.append(top, facts);
+  return box;
+}
+
 export function show(page: HTMLElement) {
+  const claims: Claim[] = [];
   const summary = element("p", "", "status");
   summary.setAttribute("role", "status");
-  const lists = element("div");
   const again = button("Check again", () => void run(), true);
+
+  const network = element("dl", "", "facts network");
+  fact(network, "Network", "Stellar test network (testnet)");
+  const latest = fact(network, "Latest ledger", "Asking…");
+  fact(network, "Recorded on", utc(HISTORY[0].time));
+  fact(network, "Servers asked", "horizon-testnet.stellar.org and soroban-testnet.stellar.org");
+
+  const contracts = element("ul", "", "contracts");
+  CONTRACTS.forEach((it) => {
+    const li = element("li");
+    const mark = element("span", "", "mark");
+    const id = link(it.id, `${EXPLORER}/${it.path ?? "contract"}/${it.id}`);
+    id.className = "address";
+    li.append(element("h3", it.name), mark, element("p", it.claim), id, copyButton(it.id, it.name));
+    contracts.append(li);
+    claims.push({ mark, holds: it.holds });
+  });
+
+  const groups = new Map<string, HTMLElement>();
+  HISTORY.forEach((e) => {
+    if (!groups.has(e.group)) {
+      const section = element("div", "", "group");
+      section.append(element("h3", e.group));
+      groups.set(e.group, section);
+    }
+    groups.get(e.group)!.append(row(e, claims));
+  });
+  const records = element("div", "", "records");
+  records.append(...groups.values());
+
+  const refusals = HISTORY.filter((e) => !e.ok).length;
+  const filters = element("div", "", "buttons filters");
+  filters.setAttribute("role", "group");
+  filters.setAttribute("aria-label", "Which transactions to show");
+  const views: [string, string][] = [
+    [`All ${HISTORY.length}`, ""],
+    [`${HISTORY.length - refusals} went through`, "went"],
+    [`${refusals} refused`, "refused"],
+  ];
+  const pick = (view: string) => {
+    records.dataset.show = view;
+    [...filters.children].forEach((b, i) => b.setAttribute("aria-pressed", String(views[i][1] === view)));
+    groups.forEach((g) => (g.hidden = view !== "" && !g.querySelector(`.${view}`)));
+  };
+  filters.append(...views.map(([name, view]) => {
+    const b = button(name, () => pick(view), true);
+    b.classList.add("small");
+    return b;
+  }));
+  pick("");
 
   async function run() {
     again.disabled = true;
     let done = 0;
     let good = 0;
     let unreachable = 0;
-    const total = GROUPS.reduce((n, [, claims]) => n + claims.length, 0);
+    const total = claims.length;
     const report = () => {
       if (done < total) summary.textContent = `Checking ${done} of ${total}…`;
       else if (good === total) summary.textContent = `All ${total} confirmed by Stellar's test network just now.`;
@@ -75,48 +181,57 @@ export function show(page: HTMLElement) {
       else summary.textContent = `${good} of ${total} confirmed. The test network is wiped now and then, which removes old records.`;
     };
     report();
-    const waiting: Promise<void>[] = [];
-    lists.replaceChildren(
-      ...GROUPS.flatMap(([name, claims]) => {
-        const list = element("ul", "", "claims");
-        claims.forEach((claim) => {
-          const li = element("li");
-          const mark = element("b", "Checking");
-          li.append(mark, element("span", claim.text), link("See it", `${EXPLORER}/${claim.path}`));
-          list.append(li);
-          waiting.push(
-            claim.holds().then(
-              (ok) => {
-                if (ok) good++;
-                mark.textContent = ok ? "Confirmed" : "Not found";
-                li.className = ok ? "good" : "bad";
-              },
-              () => {
-                unreachable++;
-                mark.textContent = "No answer";
-              },
-            ).finally(() => {
-              done++;
-              report();
-            }),
-          );
-        });
-        return [element("h2", name), list];
+    void patient(() => getJson<{ history_latest_ledger: number }>(HORIZON), () => true).then(
+      (r) => (latest.textContent = r ? r.history_latest_ledger.toLocaleString("en-US") : "No answer"),
+      () => (latest.textContent = "No answer"),
+    );
+    await Promise.all(
+      claims.map(async ({ mark, holds }) => {
+        mark.className = "mark";
+        mark.textContent = "Checking";
+        try {
+          const ok = await patient(holds, () => true);
+          if (ok) good++;
+          mark.textContent = ok ? "Confirmed" : "Not found";
+          mark.classList.add(ok ? "yes" : "no");
+        } catch {
+          unreachable++;
+          mark.textContent = "No answer";
+        }
+        done++;
+        report();
       }),
     );
-    await Promise.all(waiting);
     again.disabled = false;
   }
 
-  const code = element("p", "", "note");
-  code.append("Want to check deeper? One command replays everything with new accounts: npm run testnet. ", link("Get the code", "https://github.com/jemaa3/covenant"));
+  const refusalNote = element("p", "Open any line to see the function, the ledger and the events. A refusal is a real failed transaction: wallets normally stop before sending one, so we sent them anyway to leave a record.", "note");
+  const honest = element("p", "", "note");
+  honest.append(
+    "Your browser checks that each transaction exists, its ledger number and whether it went through. Function names and events were saved when they ran, because Stellar's servers only keep those for about a week. The explorer links show them too.",
+  );
+  const deeper = element("section");
+  deeper.append(
+    element("h2", "Repeat it yourself"),
+    element("p", "This makes new accounts, deploys both contracts, plays every scenario and checks each balance. It needs Node.js 24 and takes one to four minutes."),
+    Object.assign(element("pre", "", "card"), { tabIndex: 0, textContent: "git clone https://github.com/jemaa3/covenant.git\ncd covenant/web\nnpm install\nnpm run testnet" }),
+  );
+  const top = element("div", "", "proof-top");
+  top.append(summary, again);
+
   page.replaceChildren(
     element("h1", "Proof"),
     element("p", "Don't take our word for it. Your browser is asking Stellar directly, right now.", "lead"),
-    summary,
-    lists,
-    again,
-    code,
+    top,
+    network,
+    element("h2", "Contracts"),
+    contracts,
+    element("h2", "Every transaction"),
+    refusalNote,
+    filters,
+    records,
+    honest,
+    deeper,
   );
   void run();
 }

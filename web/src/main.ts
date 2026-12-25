@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter/wght.css";
 import "./duel.ts";
 import { byId } from "./dom.ts";
+import "./record.ts";
 import { startMotion } from "./motion.ts";
 import "./style.css";
 
@@ -26,14 +27,20 @@ nameTheme();
 
 // --- Pages ---------------------------------------------------------------------------
 
+/** Pages written as HTML can hold the architecture diagram, drawn in the current theme's colours. */
+async function withDiagram(page: HTMLElement, html: string) {
+  const svg = (await import("./pages/architecture.svg?raw")).default;
+  page.innerHTML = html.replace("<!-- diagram -->", svg);
+}
+
 const PAGES: Record<string, { title: string; load: (page: HTMLElement) => Promise<unknown> }> = {
   home: { title: "Covenant: repay the lender first", load: async () => {} },
   lending: { title: "Lending", load: async (p) => (await import("./lending.ts")).show(p) },
   check: { title: "Token check", load: async (p) => (await import("./check.ts")).show(p) },
   wallet: { title: "Wallet", load: async (p) => (await import("./wallet.ts")).show(p) },
   proof: { title: "Proof", load: async (p) => (await import("./proof.ts")).show(p) },
-  judges: { title: "Judges", load: async (p) => (p.innerHTML = (await import("./pages/judges.html?raw")).default) },
-  docs: { title: "Docs", load: async (p) => (p.innerHTML = (await import("./pages/docs.html?raw")).default) },
+  judges: { title: "Judges", load: async (p) => withDiagram(p, (await import("./pages/judges.html?raw")).default) },
+  docs: { title: "Docs", load: async (p) => withDiagram(p, (await import("./pages/docs.html?raw")).default) },
   paper: { title: "White paper", load: async (p) => (p.innerHTML = (await import("./pages/paper.html?raw")).default) },
   security: { title: "Security and limits", load: async (p) => (p.innerHTML = (await import("./pages/security.html?raw")).default) },
 };

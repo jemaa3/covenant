@@ -1,17 +1,22 @@
 <h1>Security and limits</h1>
 <p class="lead">Covenant is a hackathon prototype. It hasn't been audited. Don't use it with real money.</p>
 
+<h2>What we found in our own audit</h2>
+<p>Before this version, a company could get a borrower's tokens without repaying: empty a pool, remove it, take the leftover tokens, then bring it back. We found it on 25 December 2026, fixed it, and turned the attack into a test. <a href="https://github.com/jemaa3/covenant/blob/main/docs/AUDIT.md" target="_blank" rel="noopener">Read every finding</a>. This was our own review, not an independent audit.</p>
+
 <h2>Who you still have to trust</h2>
 <ul>
-  <li><b>The pool's code.</b> The guard believes the debt a pool reports. A bad pool could overcharge up to the cap the company sets, or block a seizure.</li>
+  <li><b>The pool's code.</b> The guard believes the debt a pool reports. A bad pool could overcharge up to the cap the company sets, or block a seizure. It could also stop the company from leaving, by always reporting an open loan.</li>
   <li><b>The company, outside the pool.</b> It can still create tokens, which can lower their value. It can freeze or take tokens in ordinary wallets, including ones a lender chose to claim from an overdue loan.</li>
   <li><b>The company's old key.</b> A contract can't see whether it's locked. An active key can't touch a pool's tokens, but it can act on ordinary wallets. <a href="#/check">Token check</a> shows whether it's locked.</li>
+  <li><b>Whoever issues the dollars.</b> The company behind the money being lent may be able to freeze it or take it back too. Covenant only protects the collateral.</li>
 </ul>
 
 <h2>What the demo pool leaves out</h2>
 <ul>
   <li>There's one lender, one loan per borrower, and loans are repaid in full only.</li>
   <li>The token's price is fixed. There's no price feed, so a falling price doesn't trigger a sale.</li>
+  <li>Tokens sent straight to a pool, without a loan, are stuck while the pool is protected.</li>
   <li>Selling an overdue loan depends on a buyer turning up.</li>
 </ul>
 

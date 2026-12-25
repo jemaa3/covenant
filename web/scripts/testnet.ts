@@ -3,8 +3,10 @@
  * checks every result. Writes the transaction links to src/last-run.json.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { Keypair, Operation, hash } from "@stellar/stellar-sdk";
-import { address, fundFromFaucet, read, soroban, toHex } from "../src/network.ts";
+import { Keypair, Operation, hash, nativeToScVal } from "@stellar/stellar-sdk";
+import { PASSPHRASE, address, callRefused, fundFromFaucet, read, soroban, toHex } from "../src/network.ts";
+import type { Market } from "../src/demo.ts";
+import { history } from "./history.ts";
 
 const started = Date.now();
 const src = new URL("../src/", import.meta.url);
@@ -46,6 +48,13 @@ check("Covenant refuses the seizure", refused.reason === "Error(Contract, #1)", 
 const onLedger = await fetch(`https://horizon-testnet.stellar.org/transactions/${refused.hash}`);
 check("The refusal is on the public ledger", onLedger.ok && (await onLedger.json()).successful === false, refused.hash);
 check("The locked key is refused", /auth/i.test(oldKey.reason), oldKey.reason);
+// Two quieter ways to get at the collateral: freeze the pool, or end its protection.
+const guardRefuses = (fn: string, ...args: Parameters<typeof callRefused>[4][]) =>
+  callRefused(d.company, d.guardId, toHex(hash(code.guard)), fn, ...args);
+const freeze = await guardRefuses("set_frozen", address(d.poolId), nativeToScVal(true));
+check("The pool can't be frozen", freeze.reason === "Error(Contract, #1)", freeze.reason);
+const drop = await guardRefuses("remove_pool", address(d.poolId));
+check("Protection can't be switched off during a loan", drop.reason === "Error(Contract, #7)", drop.reason);
 const seized = await demo.balances(d);
 b = seized;
 check("Without Covenant the lender lost the tokens", b.plainCollateral === 0, b);
@@ -70,16 +79,34 @@ if (!failures) save("last-run.json", {
     loan: loan.hash,
     refused: refused.hash,
     settled: settled.hash,
-    defaultSale,
+    defaultSale: defaultSale.sold,
   },
+  history: await history(
+    [
+      ["Setting up", "The company handed its powers to Covenant", d.setup.handover],
+      ["Setting up", "The company locked its old key", d.setup.lock],
+      ["Without Covenant", "The lender got 1,000 tokens as security", plainLoan.hash],
+      ["Without Covenant", "The company took them all back", plainSeizure.hash],
+      ["With Covenant", "The borrower took out the same loan", loan.hash],
+      ["With Covenant", "The company tried to take the tokens", refused.hash!],
+      ["With Covenant", "It tried to freeze the pool", freeze.hash!],
+      ["With Covenant", "It tried to end the pool's protection", drop.hash!],
+      ["With Covenant", "It repaid the lender and got the tokens", settled.hash],
+      ["A borrower who never repays", "Another borrower took out a loan", defaultSale.loan],
+      ["A borrower who never repays", "The company tried to take the overdue tokens", defaultSale.refused],
+      ["A borrower who never repays", "A buyer paid the lender and got tokens worth 5% more", defaultSale.sold],
+      ["A borrower who never repays", "The borrower collected what was left", defaultSale.collected],
+    ],
+    { ...names(d), [d.borrower.publicKey()]: "Borrower", [d.plain.contractId(PASSPHRASE)]: "Ordinary token", ...defaultSale.names },
+  ),
   balances: { borrowed, seized, settled: b },
 });
 if (!failures) updateReadme();
 
 /** A borrower who never repays, and a buyer who clears the loan. */
-async function playDefault(): Promise<string> {
+async function playDefault() {
   const p = await personal.openPersonalLoan(Keypair.random(), () => {}, () => {});
-  await personal.takeLoan(p, demo.LOAN);
+  const loan = await personal.takeLoan(p, demo.LOAN);
   const due = Date.now() + (personal.TERM_SECS + 8) * 1000;
   const early = await personal.buyerClears(p).then(() => "worked", () => "refused");
   check("A loan can't be sold before it's due", early === "refused");
@@ -87,12 +114,30 @@ async function playDefault(): Promise<string> {
   const refused = await personal.companySeizes(p);
   check("An overdue loan's tokens are still protected", refused.reason === "Error(Contract, #1)");
   const sold = await personal.buyerClears(p);
-  await personal.collectTokens(p);
+  const collected = await personal.collectTokens(p);
   const s = await personal.snapshot(p);
   const { you, pool, buyer } = s.holdings;
   check("The buyer repaid the lender", s.debt === 0 && pool.cash > demo.LOAN && pool.tokens === 0, s.holdings);
   check("The buyer got 5% extra, the borrower got the rest", Math.abs(buyer.tokens - pool.cash * 1.05) < 0.001 && Math.abs(you.tokens + buyer.tokens - demo.COLLATERAL) < 0.001);
-  return sold.hash;
+  return {
+    loan: loan.hash,
+    refused: refused.hash!,
+    sold: sold.hash,
+    collected: collected.hash,
+    names: { ...names(p), [p.borrower.publicKey()]: "Borrower", [p.buyer.publicKey()]: "Buyer" },
+  };
+}
+
+/** Words for the addresses in a market, for the recorded history. */
+function names(m: Market): Record<string, string> {
+  return {
+    [m.guardId]: "Guard",
+    [m.poolId]: "Pool",
+    [m.fundId]: "Fund token",
+    [m.usdId]: "Test dollars",
+    [m.company.publicKey()]: "Company",
+    [m.lender.publicKey()]: "Lender",
+  };
 }
 
 /** Points the README's links at this run. */
@@ -108,7 +153,7 @@ function updateReadme() {
     line("Without Covenant: collateral seized", `tx/${plainSeizure.hash}`),
     line("With Covenant: seizure refused", `tx/${refused.hash}`),
     line("With Covenant: repaid, then seized", `tx/${settled.hash}`),
-    line("Borrower never repays: a buyer pays the lender", `tx/${defaultSale}`),
+    line("Borrower never repays: a buyer pays the lender", `tx/${defaultSale.sold}`),
   ].join("\n");
   const text = readFileSync(file, "utf8");
   writeFileSync(file, text.replace(/(<!-- links:start -->)[^]*(<!-- links:end -->)/, `$1\n${links}\n$2`));

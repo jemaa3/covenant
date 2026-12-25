@@ -1,6 +1,9 @@
 <h1>Docs</h1>
 <p class="lead">How to put a token under Covenant, and how to connect a lending pool.</p>
 
+<h2>How it fits together</h2>
+<!-- diagram -->
+
 <h2>For token companies</h2>
 <p>Your token must have clawback switched on before you issue it. Then do these steps in order. If you lock the key first, the powers are stuck with a key nobody can use.</p>
 <ol>
@@ -9,6 +12,31 @@
   <li><b>Lock the original key.</b> Set the issuing account's master weight to 0, and remove any other signers.</li>
   <li><b>Approve a pool.</b> Review its code first, then call <code>approve_pool</code>.</li>
 </ol>
+<p>With <a href="https://developers.stellar.org/docs/tools/cli" target="_blank" rel="noopener">Stellar CLI</a>, on the test network. Replace the words in capitals:</p>
+<pre tabindex="0"><code>stellar contract deploy --network testnet --source WORKING_KEY \
+  --wasm wasm/covenant_guard.wasm -- \
+  --issuer WORKING_ADDRESS --token TOKEN_CONTRACT --notice_secs 604800
+
+stellar contract invoke --network testnet --source ORIGINAL_KEY \
+  --id TOKEN_CONTRACT -- set_admin --new_admin GUARD_CONTRACT
+
+stellar tx new set-options --network testnet --source ORIGINAL_KEY \
+  --master-weight 0 --low-threshold 1 --med-threshold 1 --high-threshold 1
+
+stellar contract invoke --network testnet --source WORKING_KEY \
+  --id GUARD_CONTRACT -- approve_pool --pool POOL_CONTRACT</code></pre>
+<p>The code behind <a href="https://github.com/jemaa3/covenant/blob/main/web/src/demo.ts" target="_blank" rel="noopener">our demo</a> does the same steps in TypeScript.</p>
+
+<h3>Taking tokens back</h3>
+<pre tabindex="0"><code># An ordinary wallet
+stellar contract invoke --network testnet --source WORKING_KEY \
+  --id GUARD_CONTRACT -- seize --holder WALLET --amount 10000000000
+
+# Tokens that protect a loan: pay up to $701 and take 1,000 tokens
+stellar contract invoke --network testnet --source WORKING_KEY \
+  --id GUARD_CONTRACT -- repay_and_seize --pool POOL_CONTRACT \
+  --borrower BORROWER --amount 10000000000 --max_repayment 7010000000</code></pre>
+<p>Stellar amounts have seven decimal places, so 10000000000 is 1,000 tokens.</p>
 
 <h2>For lending apps</h2>
 <p>A pool needs these four functions. The guard calls them.</p>
@@ -16,7 +44,11 @@
 fn debt(env: Env, borrower: Address) -> i128;
 fn repay(env: Env, payer: Address, borrower: Address) -> i128;
 fn release_to_guard(env: Env, borrower: Address, amount: i128);</code></pre>
-<p>Before each new loan, check two things: the token's admin is still the guard, and <code>can_lend</code> on the guard returns true for your pool.</p>
+<p>Before each new loan, check two things: the token's admin is still the guard, and <code>can_lend</code> on the guard returns true for your pool. Also check that you hold every token you've recorded for earlier borrowers. <a href="https://github.com/jemaa3/covenant/blob/main/docs/AUDIT.md" target="_blank" rel="noopener">Our audit</a> explains why.</p>
+<pre tabindex="0"><code>if token.admin() != guard            { refuse }  // the guard left
+if !guard.can_lend(&this_pool)       { refuse }  // closed, or leaving
+if token.balance(&this_pool) &lt; owed_to_borrowers { refuse }</code></pre>
+<p>Blend pools can't be connected directly. <a href="https://github.com/jemaa3/covenant/blob/main/docs/BLEND.md" target="_blank" rel="noopener">What it would take</a>.</p>
 
 <h2>Guard functions</h2>
 <div class="table" tabindex="0"><table>
@@ -26,9 +58,10 @@ fn release_to_guard(env: Env, borrower: Address, amount: i128);</code></pre>
     <tr><td><code>repay_and_seize</code></td><td>Repays the loan in full, then takes the tokens. All or nothing, with a cap on the payment.</td></tr>
     <tr><td><code>set_frozen</code></td><td>Freezes or unfreezes an ordinary wallet. A protected pool can't be frozen.</td></tr>
     <tr><td><code>mint</code></td><td>Creates new tokens.</td></tr>
-    <tr><td><code>approve_pool</code></td><td>Starts protecting a pool. At most 10 pools.</td></tr>
+    <tr><td><code>approve_pool</code></td><td>Starts protecting a pool. At most 10 pools. Refused if the address can't report its loans.</td></tr>
     <tr><td><code>close_pool</code></td><td>Stops new loans. Existing loans stay protected.</td></tr>
     <tr><td><code>remove_pool</code></td><td>Ends protection, once every loan is closed.</td></tr>
+    <tr><td><code>change_issuer</code></td><td>Moves the company's role to a new working key. Both keys must sign.</td></tr>
     <tr><td><code>propose_exit</code>, <code>cancel_exit</code>, <code>finish_exit</code></td><td>Leaves Covenant, after public notice and with no loans open.</td></tr>
     <tr><td><code>can_lend</code>, <code>is_protected</code>, <code>pending_exit</code></td><td>Free to read, for anyone.</td></tr>
   </tbody>
@@ -57,6 +90,20 @@ fn release_to_guard(env: Env, borrower: Address, amount: i128);</code></pre>
     <tr><td>6, 7</td><td>Loans are still open, or the pool must be closed first.</td></tr>
     <tr><td>8, 9, 10</td><td>No exit was proposed, one already was, or the notice isn't over.</td></tr>
     <tr><td>11</td><td>The amount must be more than zero.</td></tr>
+    <tr><td>12</td><td>The pool took the payment but still reports a debt, so nothing was taken.</td></tr>
+  </tbody>
+</table></div>
+
+<h2>Pool errors</h2>
+<div class="table" tabindex="0"><table>
+  <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td>101, 109</td><td>An amount or a loan term isn't valid.</td></tr>
+    <tr><td>102, 103</td><td>The guard isn't allowing loans, or no longer controls the token.</td></tr>
+    <tr><td>104, 105</td><td>This borrower already has a loan, or has none.</td></tr>
+    <tr><td>106</td><td>The loan is too big for the tokens given.</td></tr>
+    <tr><td>107, 108</td><td>The loan isn't repaid yet, or isn't due yet.</td></tr>
+    <tr><td>110</td><td>The pool holds fewer tokens than it owes to earlier borrowers, so it won't lend.</td></tr>
   </tbody>
 </table></div>
 
