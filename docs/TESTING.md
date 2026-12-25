@@ -9,7 +9,7 @@ Results from 25 December 2026. Everything here can be repeated.
 | Safety rules broken on purpose | **19 of 20 noticed**, see below | by hand |
 | Formatting and strict warnings | Clean | `cargo fmt --check`, `cargo clippy` |
 | Website types and build | Clean | `cd web && npm run build` |
-| Coverage | Measured on GitHub. See the "Coverage" note on the latest [Checks run](https://github.com/jemaa3/covenant/actions/workflows/checks.yml), which fails below 95% of lines | `cargo llvm-cov --workspace` |
+| Coverage of the two contracts | **99.3% of lines** (449 of 452). Measured on GitHub in [this run](https://github.com/jemaa3/covenant/actions/runs/51831417601). Every run fails below 95% | `cargo llvm-cov --workspace` |
 
 ## What the contract tests cover
 

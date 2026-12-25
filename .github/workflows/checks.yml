@@ -20,7 +20,7 @@ jobs:
         run: |
           cargo llvm-cov --workspace --ignore-filename-regex 'test' --fail-under-lines 95 | tee coverage.txt
           echo "::notice title=Coverage::$(grep TOTAL coverage.txt | tr -s ' ')"
-          echo "::notice title=Tests::$(grep -h 'test result' coverage.txt | head -1)"
+          echo "::notice title=Tests::$(grep -h 'test result' coverage.txt | sort -t' ' -k4 -n | tail -1)"
 
   website:
     runs-on: ubuntu-latest
