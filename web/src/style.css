@@ -800,6 +800,10 @@ input[type="text"] {
   transition: width 0.6s;
 }
 
+.holdings + .buttons {
+  margin-top: 20px;
+}
+
 .choices {
   margin-top: 20px;
 }

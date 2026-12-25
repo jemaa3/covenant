@@ -45,9 +45,33 @@ export interface Refusal {
   reason: string;
 }
 
+/** The server rejects with plain objects as well as errors. */
+const messageOf = (error: unknown) => String((error as { message?: string } | null)?.message ?? error);
+const isMissing = (error: unknown) => /not found/i.test(messageOf(error));
+const isBusy = (error: unknown) => /retry later|queue full|too many|fetch|network|timed? ?out|\b(429|50[234])\b/i.test(messageOf(error));
+
+/** The public test server is often busy. Asks again a few times before giving up. */
+async function patient<T>(ask: () => Promise<T>, worthRetrying = isBusy): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await ask();
+    } catch (error) {
+      if (attempt === 7 || !worthRetrying(error)) throw error;
+      // The random part stops requests that failed together from returning together.
+      await new Promise((r) => setTimeout(r, attempt * 600 + Math.random() * 600));
+    }
+  }
+}
+
 /** Opens the account with test money, unless it already exists. */
 export async function ensureFunded(key: Signer): Promise<void> {
-  const exists = await server.getAccount(key.publicKey()).then(() => true, () => false);
+  const exists = await patient(() => server.getAccount(key.publicKey())).then(
+    () => true,
+    (error) => {
+      if (isMissing(error)) return false;
+      throw error;
+    },
+  );
   if (!exists) await fundFromFaucet(key);
 }
 
@@ -59,7 +83,7 @@ export const address = (a: string) => new Address(a).toScVal();
 
 export async function fundFromFaucet(key: Signer): Promise<void> {
   for (let attempt = 1; ; attempt++) {
-    const res = await fetch(`${FRIENDBOT}?addr=${key.publicKey()}`);
+    const res = await patient(() => fetch(`${FRIENDBOT}?addr=${key.publicKey()}`));
     if (res.ok) return;
     if (attempt === 3) throw new Error(`The test network faucet answered ${res.status}. Try again in a minute.`);
     await new Promise((r) => setTimeout(r, 2_000 * attempt));
@@ -67,7 +91,8 @@ export async function fundFromFaucet(key: Signer): Promise<void> {
 }
 
 async function build(source: Signer, ops: Op[], sorobanData?: xdr.SorobanTransactionData) {
-  const account = await server.getAccount(source.publicKey());
+  // A brand new account can take a moment to reach every server.
+  const account = await patient(() => server.getAccount(source.publicKey()), (e) => isBusy(e) || isMissing(e));
   const fee = sorobanData ? REFUSED_FEE + 100_000 : 100_000;
   const builder = new TransactionBuilder(account, { fee: String(fee), networkPassphrase: PASSPHRASE });
   ops.forEach((op) => builder.addOperation(op));
@@ -92,13 +117,27 @@ async function sign(tx: Transaction, signers: Signer[]): Promise<Transaction> {
   return signed;
 }
 
+/** Waits for the transaction to reach a ledger, for up to a minute. */
+async function settled(hash: string) {
+  for (let i = 0; ; i++) {
+    const result = await patient(() => server.getTransaction(hash));
+    if (result.status !== "NOT_FOUND" || i === 60) return result;
+    await new Promise((r) => setTimeout(r, 1_000));
+  }
+}
+
 async function submit(unsigned: Transaction, signers: Signer[]) {
   const tx = await sign(unsigned, signers);
-  const sent = await server.sendTransaction(tx);
-  if (sent.status !== "PENDING") {
+  // Sending the same signed transaction twice is safe: it can only happen once.
+  const sent = await patient(async () => {
+    const answer = await server.sendTransaction(tx);
+    if (answer.status === "TRY_AGAIN_LATER") throw new Error("Busy, retry later");
+    return answer;
+  });
+  if (sent.status !== "PENDING" && sent.status !== "DUPLICATE") {
     return { ok: false as const, reason: `${sent.status} ${JSON.stringify(sent.errorResult ?? "")}` };
   }
-  const result = await server.pollTransaction(sent.hash, { attempts: 40 });
+  const result = await settled(sent.hash);
   if (result.status === "SUCCESS") {
     return { ok: true as const, hash: sent.hash, value: result.returnValue };
   }
@@ -129,7 +168,8 @@ export async function classicRefused(signer: Keypair, ops: Op[]): Promise<Refusa
 
 /** One smart-contract operation. */
 export async function soroban(signer: Signer, op: Op): Promise<Receipt> {
-  const tx = await server.prepareTransaction(await build(signer, [op]));
+  const draft = await build(signer, [op]);
+  const tx = await patient(() => server.prepareTransaction(draft));
   return expectOk(submit(tx as Transaction, [signer]));
 }
 
@@ -165,7 +205,8 @@ export async function callRefused(
   });
   const op = Operation.invokeContractFunction({ contract, function: fn, args, auth: [auth] });
 
-  const simulated = await server.simulateTransaction(await build(signer, [op]));
+  const draft = await build(signer, [op]);
+  const simulated = await patient(() => server.simulateTransaction(draft));
   if (!rpc.Api.isSimulationError(simulated)) throw new Error(`Expected ${fn} to be refused, but it would work`);
   const reason = /Error\(\w+, #?\w+\)/.exec(simulated.error)?.[0] ?? simulated.error;
 
@@ -185,14 +226,15 @@ export async function callRefused(
 /** Reads a contract without sending a transaction. */
 export async function read<T>(anyAccount: Signer, contract: string, fn: string, ...args: xdr.ScVal[]): Promise<T> {
   const op = Operation.invokeContractFunction({ contract, function: fn, args });
-  const r = await server.simulateTransaction(await build(anyAccount, [op]));
+  const draft = await build(anyAccount, [op]);
+  const r = await patient(() => server.simulateTransaction(draft));
   if (rpc.Api.isSimulationError(r)) throw new Error(r.error);
   return scValToNative(r.result!.retval) as T;
 }
 
 /** Balance of a classic asset, which needs no contract. */
 export async function classicBalance(holder: Signer, asset: Asset): Promise<number> {
-  const line = await server.getAssetBalance(holder.publicKey(), asset, PASSPHRASE);
+  const line = await patient(() => server.getAssetBalance(holder.publicKey(), asset, PASSPHRASE));
   return Number(line.balanceEntry?.amount ?? 0) / 1e7;
 }
 

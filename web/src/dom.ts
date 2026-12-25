@@ -46,8 +46,10 @@ export function logLine(who: string, text: string, links: [string, string][] = [
 
 /** Whatever went wrong, in words a visitor can use. */
 export function explain(error: unknown): string {
-  const text = error instanceof Error ? error.message : String(error);
+  // Some libraries throw plain objects.
+  const text = String((error as { message?: string } | null)?.message ?? error);
   if (/declin|reject|denied|cancel/i.test(text)) return "You declined the request in your wallet, so nothing was sent.";
+  if (/retry later|queue full|too many/i.test(text)) return "Stellar's test network is very busy. Wait a minute and try again.";
   if (/fetch|network|Failed to load|timeout|never reached/i.test(text)) return "Stellar's test network isn't answering right now. Wait a minute and try again.";
   return text.split("\n")[0].slice(0, 200);
 }
