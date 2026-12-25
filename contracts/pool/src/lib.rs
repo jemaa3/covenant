@@ -1,0 +1,347 @@
+//! A deliberately small lending pool: one lender, one loan per borrower, a
+//! fixed collateral price and simple interest. It exists to show the Covenant
+//! guard working; a production pool would need an oracle and liquidations.
+#![no_std]
+
+use soroban_sdk::{
+    contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
+    panic_with_error,
+    token::{StellarAssetClient, TokenClient},
+    Address, Env,
+};
+
+const BPS: i128 = 10_000;
+const DAY_SECS: u64 = 86_400;
+const DAYS_IN_YEAR: i128 = 365;
+/// Fixed-point scale of `Terms::price`.
+pub const PRICE_SCALE: i128 = 10_000_000;
+
+const DAY_IN_LEDGERS: u32 = 17_280;
+const TTL_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
+const TTL_EXTEND_TO: u32 = 90 * DAY_IN_LEDGERS;
+
+#[contractclient(name = "GuardClient")]
+pub trait GuardInterface {
+    fn can_lend(env: Env, pool: Address) -> bool;
+}
+
+#[contracterror]
+#[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
+#[repr(u32)]
+pub enum Error {
+    InvalidAmount = 101,
+    /// The guard doesn't allow this pool to open loans.
+    LendingClosed = 102,
+    /// The guard no longer controls the token, so collateral isn't protected.
+    GuardNotInControl = 103,
+    LoanExists = 104,
+    NoLoan = 105,
+    TooLittleCollateral = 106,
+    DebtNotRepaid = 107,
+    NotDueYet = 108,
+    InvalidTerms = 109,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Terms {
+    /// Dollars per collateral token, scaled by `PRICE_SCALE`.
+    pub price: i128,
+    /// Largest loan as a share of collateral value, in basis points.
+    pub max_ltv_bps: u32,
+    /// Simple yearly interest, in basis points.
+    pub interest_bps: u32,
+    /// Seconds until a loan is due.
+    pub term_secs: u64,
+}
+
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Loan {
+    pub collateral: i128,
+    /// Zero once repaid.
+    pub principal: i128,
+    pub opened_at: u64,
+    pub due_at: u64,
+}
+
+#[contracttype]
+enum Key {
+    Lender,
+    Guard,
+    Collateral,
+    Cash,
+    Terms,
+    Outstanding,
+    Loan(Address),
+}
+
+#[contractevent]
+pub struct Borrowed {
+    #[topic]
+    pub borrower: Address,
+    pub collateral: i128,
+    pub principal: i128,
+}
+
+#[contractevent]
+pub struct Repaid {
+    #[topic]
+    pub borrower: Address,
+    pub payer: Address,
+    pub amount: i128,
+}
+
+#[contractevent]
+pub struct Defaulted {
+    #[topic]
+    pub borrower: Address,
+    pub collateral: i128,
+}
+
+#[contract]
+pub struct Pool;
+
+#[contractimpl]
+impl Pool {
+    pub fn __constructor(
+        env: Env,
+        lender: Address,
+        guard: Address,
+        collateral: Address,
+        cash: Address,
+        terms: Terms,
+    ) {
+        if terms.price <= 0 || terms.max_ltv_bps == 0 || i128::from(terms.max_ltv_bps) > BPS {
+            panic_with_error!(&env, Error::InvalidTerms);
+        }
+        let s = env.storage().instance();
+        s.set(&Key::Lender, &lender);
+        s.set(&Key::Guard, &guard);
+        s.set(&Key::Collateral, &collateral);
+        s.set(&Key::Cash, &cash);
+        s.set(&Key::Terms, &terms);
+        s.set(&Key::Outstanding, &0i128);
+    }
+
+    /// The lender adds money to lend.
+    pub fn fund(env: Env, amount: i128) {
+        let lender = lender_only(&env);
+        require_positive(&env, amount);
+        cash(&env).transfer(&lender, env.current_contract_address(), &amount);
+    }
+
+    /// The lender takes out money that isn't lent.
+    pub fn withdraw(env: Env, amount: i128) {
+        let lender = lender_only(&env);
+        require_positive(&env, amount);
+        cash(&env).transfer(&env.current_contract_address(), &lender, &amount);
+    }
+
+    pub fn borrow(env: Env, borrower: Address, collateral: i128, principal: i128) {
+        borrower.require_auth();
+        bump(&env);
+        require_positive(&env, collateral);
+        require_positive(&env, principal);
+
+        let pool = env.current_contract_address();
+        let guard = addr(&env, &Key::Guard);
+        let token = addr(&env, &Key::Collateral);
+        if StellarAssetClient::new(&env, &token).admin() != guard {
+            panic_with_error!(&env, Error::GuardNotInControl);
+        }
+        if !GuardClient::new(&env, &guard).can_lend(&pool) {
+            panic_with_error!(&env, Error::LendingClosed);
+        }
+        if find_loan(&env, &borrower).is_some() {
+            panic_with_error!(&env, Error::LoanExists);
+        }
+        let terms = Self::terms(env.clone());
+        let limit = collateral * terms.price / PRICE_SCALE * i128::from(terms.max_ltv_bps) / BPS;
+        if principal > limit {
+            panic_with_error!(&env, Error::TooLittleCollateral);
+        }
+
+        let now = env.ledger().timestamp();
+        save_loan(
+            &env,
+            &borrower,
+            &Loan {
+                collateral,
+                principal,
+                opened_at: now,
+                due_at: now + terms.term_secs,
+            },
+        );
+        add_outstanding(&env, principal);
+        TokenClient::new(&env, &token).transfer(&borrower, &pool, &collateral);
+        cash(&env).transfer(&pool, &borrower, &principal);
+        Borrowed {
+            borrower,
+            collateral,
+            principal,
+        }
+        .publish(&env);
+    }
+
+    /// Pays off a loan in full. Anyone may pay. Collateral stays here until
+    /// `withdraw_collateral`. Returns the amount paid.
+    pub fn repay(env: Env, payer: Address, borrower: Address) -> i128 {
+        payer.require_auth();
+        bump(&env);
+        let mut loan = require_loan(&env, &borrower);
+        if loan.principal == 0 {
+            panic_with_error!(&env, Error::NoLoan);
+        }
+        let amount = owed(&env, &loan);
+        add_outstanding(&env, -loan.principal);
+        loan.principal = 0;
+        save_loan(&env, &borrower, &loan);
+        cash(&env).transfer(&payer, env.current_contract_address(), &amount);
+        Repaid {
+            borrower,
+            payer,
+            amount,
+        }
+        .publish(&env);
+        amount
+    }
+
+    /// Returns collateral to a borrower who owes nothing.
+    pub fn withdraw_collateral(env: Env, borrower: Address) {
+        borrower.require_auth();
+        let loan = require_repaid(&env, &borrower);
+        remove_loan(&env, &borrower);
+        collateral(&env).transfer(&env.current_contract_address(), &borrower, &loan.collateral);
+    }
+
+    /// Once a loan is overdue, the lender keeps the collateral.
+    pub fn claim_default(env: Env, borrower: Address) {
+        let lender = lender_only(&env);
+        let loan = require_loan(&env, &borrower);
+        if loan.principal == 0 {
+            panic_with_error!(&env, Error::NoLoan);
+        }
+        if env.ledger().timestamp() < loan.due_at {
+            panic_with_error!(&env, Error::NotDueYet);
+        }
+        remove_loan(&env, &borrower);
+        add_outstanding(&env, -loan.principal);
+        collateral(&env).transfer(&env.current_contract_address(), &lender, &loan.collateral);
+        Defaulted {
+            borrower,
+            collateral: loan.collateral,
+        }
+        .publish(&env);
+    }
+
+    /// Called by the guard just before it seizes `amount`. Only works when the
+    /// borrower owes nothing.
+    pub fn release_to_guard(env: Env, borrower: Address, amount: i128) {
+        addr(&env, &Key::Guard).require_auth();
+        require_positive(&env, amount);
+        let mut loan = require_repaid(&env, &borrower);
+        if amount > loan.collateral {
+            panic_with_error!(&env, Error::InvalidAmount);
+        }
+        loan.collateral -= amount;
+        if loan.collateral == 0 {
+            remove_loan(&env, &borrower);
+        } else {
+            save_loan(&env, &borrower, &loan);
+        }
+    }
+
+    pub fn debt(env: Env, borrower: Address) -> i128 {
+        find_loan(&env, &borrower).map_or(0, |l| owed(&env, &l))
+    }
+
+    pub fn outstanding(env: Env) -> i128 {
+        env.storage().instance().get(&Key::Outstanding).unwrap()
+    }
+
+    pub fn loan(env: Env, borrower: Address) -> Option<Loan> {
+        find_loan(&env, &borrower)
+    }
+
+    pub fn terms(env: Env) -> Terms {
+        env.storage().instance().get(&Key::Terms).unwrap()
+    }
+}
+
+/// Principal plus simple interest for every started day, rounded up in the
+/// lender's favour. Charging by the day keeps the amount still while a payer
+/// signs: a signature covers an exact transfer amount, so interest that moved
+/// every second would make most repayments fail.
+fn owed(env: &Env, loan: &Loan) -> i128 {
+    let rate = i128::from(Pool::terms(env.clone()).interest_bps);
+    let days = i128::from((env.ledger().timestamp() - loan.opened_at) / DAY_SECS + 1);
+    let scale = BPS * DAYS_IN_YEAR;
+    loan.principal + (loan.principal * rate * days + scale - 1) / scale
+}
+
+fn addr(env: &Env, key: &Key) -> Address {
+    env.storage().instance().get(key).unwrap()
+}
+
+fn cash(env: &Env) -> TokenClient<'_> {
+    TokenClient::new(env, &addr(env, &Key::Cash))
+}
+
+fn collateral(env: &Env) -> TokenClient<'_> {
+    TokenClient::new(env, &addr(env, &Key::Collateral))
+}
+
+fn bump(env: &Env) {
+    env.storage()
+        .instance()
+        .extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+fn lender_only(env: &Env) -> Address {
+    bump(env);
+    let lender = addr(env, &Key::Lender);
+    lender.require_auth();
+    lender
+}
+
+fn find_loan(env: &Env, borrower: &Address) -> Option<Loan> {
+    env.storage().persistent().get(&Key::Loan(borrower.clone()))
+}
+
+fn require_loan(env: &Env, borrower: &Address) -> Loan {
+    find_loan(env, borrower).unwrap_or_else(|| panic_with_error!(env, Error::NoLoan))
+}
+
+fn require_repaid(env: &Env, borrower: &Address) -> Loan {
+    let loan = require_loan(env, borrower);
+    if loan.principal > 0 {
+        panic_with_error!(env, Error::DebtNotRepaid);
+    }
+    loan
+}
+
+fn save_loan(env: &Env, borrower: &Address, loan: &Loan) {
+    let key = Key::Loan(borrower.clone());
+    let s = env.storage().persistent();
+    s.set(&key, loan);
+    s.extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+fn remove_loan(env: &Env, borrower: &Address) {
+    env.storage()
+        .persistent()
+        .remove(&Key::Loan(borrower.clone()));
+}
+
+fn add_outstanding(env: &Env, change: i128) {
+    let s = env.storage().instance();
+    let now: i128 = s.get(&Key::Outstanding).unwrap();
+    s.set(&Key::Outstanding, &(now + change));
+}
+
+fn require_positive(env: &Env, amount: i128) {
+    if amount <= 0 {
+        panic_with_error!(env, Error::InvalidAmount);
+    }
+}

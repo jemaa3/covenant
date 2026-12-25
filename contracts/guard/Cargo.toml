@@ -1,0 +1,17 @@
+[package]
+name = "covenant-guard"
+description = "Holds a Stellar asset issuer's powers and makes the issuer repay lenders before seizing collateral"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+covenant-pool = { path = "../pool" }

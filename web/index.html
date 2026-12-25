@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Covenant: repay the lender first</title>
+    <meta name="description" content="Some token companies can take their tokens back at any time, so lenders are afraid to accept them. Covenant makes the company repay the lender first." />
+    <meta property="og:title" content="Covenant: repay the lender first" />
+    <meta property="og:description" content="A Stellar smart contract that stops token companies seizing loan collateral without repaying the lender." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#1d2bd8" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231d2bd8'/><path d='M9 15h14v9H9zM12 15v-3a4 4 0 0 1 8 0v3' fill='none' stroke='white' stroke-width='2.5'/></svg>" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <p class="brand">Covenant</p>
+        <h1>Take the tokens back? Repay the lender first.</h1>
+        <p class="lead">
+          On Stellar, many tokenized funds can be taken back by the company that issued them, even while they protect a
+          loan. Covenant is a smart contract that makes the company repay the lender first.
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <section class="demo wrap" aria-labelledby="demo-title">
+        <h2 id="demo-title" class="hidden">Demo</h2>
+        <div class="controls">
+          <p id="hint" role="status">Play the company. See what happens to each lender.</p>
+          <div class="buttons">
+            <button id="next" type="button">Play the demo</button>
+            <button id="side" type="button" class="quiet">Run it live (30 seconds)</button>
+          </div>
+          <progress id="progress" aria-label="Setup progress" hidden></progress>
+        </div>
+        <div class="lanes">
+          <article id="plain">
+            <h3>Without Covenant</h3>
+            <div class="box"></div>
+          </article>
+          <article id="covenant">
+            <h3>With Covenant</h3>
+            <div class="box"></div>
+          </article>
+        </div>
+        <p id="mode">Replays a real run, or runs a new one on Stellar's test network. No wallet needed.</p>
+        <ol id="story" aria-label="What happened"></ol>
+      </section>
+
+      <section class="why">
+        <div class="wrap">
+          <h2>$3.56 billion in tokens. Almost none of it backs a loan.</h2>
+          <div class="scale" role="img" aria-label="Of 3.56 billion dollars of tokenized assets on Stellar, 4.2 million dollars, about 0.1 percent, is used as loan collateral."><i></i></div>
+          <p class="scale-key"><b>$4.2 million, about 0.1%, is used as security for loans.</b> That's the thin white line on the left.</p>
+          <p>
+            One reason is clawback, the company's power to pull tokens out of any wallet. RedStone found it switched on
+            for 97.8% of the value it checked, and says what happens to a lender when it's used:
+            <q>The loan remains, with nothing behind it.</q>
+          </p>
+          <p class="source">
+            <a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone Research</a>, data from 16 October 2026. The 97.8% covers $1.16 billion issued as classic Stellar assets.
+          </p>
+        </div>
+      </section>
+
+      <section class="wrap">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><h3>Hand over</h3><p>The company gives its powers over the token to the Covenant contract.</p></li>
+          <li><h3>Lock</h3><p>It locks the token's original key for good. Now there's no way around the contract.</p></li>
+          <li><h3>Repay first</h3><p>It can still take tokens back. If they protect a loan, the lender is repaid in the same transaction, or nothing happens.</p></li>
+        </ol>
+      </section>
+
+      <section class="wrap split">
+        <div>
+          <h2>Why a company would agree</h2>
+          <p>A token people can borrow against is a token more people want to hold. And the company keeps what it needs:</p>
+          <ul>
+            <li>It can still create tokens, and freeze or take back tokens in ordinary wallets.</li>
+            <li>It chooses which lending pools are protected.</li>
+            <li>It can leave after public notice, once every loan is closed.</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Check it yourself</h2>
+          <p>These contracts are on Stellar's public test network. The refused attempt is recorded there too.</p>
+          <ul id="contracts"></ul>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p class="wrap">A hackathon prototype on Stellar's test network. It hasn't been audited, and all the money here is test money.</p>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

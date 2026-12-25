@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-25",
+  "contracts": {
+    "guard": "CAQYWJK5ZSJU3OIIP6QGHTYTKMCYCNO6UFTSEYFDQR3IFUPVR7KAR3WP",
+    "pool": "CCOTZOPGH2G6U6257Y7JN4OD7KHICZVI5V5ZW46E3NZZ5CUQ33UWQ2ZB",
+    "token": "CDEYGZ7SDXYMI3UVTAND2KKOFIHIGTQSWVEBWL4XCX3MO775UOQBYO6R"
+  },
+  "transactions": {
+    "handover": "afb5b1254f65278914e78af7e58b399899c26cb5b1568dd127f0f5feb1a3978f",
+    "lock": "3ab2d52ed1d9be847a689fdc6e2e271b2cd8ad059e09c37f93ca8fbb64aae786",
+    "plainLoan": "d328858f645cf888792287e6ccc7e7d8043ca7af68bcd915180b912c37528f71",
+    "plainSeizure": "52e0d490f17eea42f74885b1e1e56ced04e0f0f8f3b16ce8f6fa787398d2da41",
+    "loan": "65ca12879dc7cfb8ed03a0cd078661589f8dcfde39b00efafc5601c362e9ca81",
+    "refused": "851bd286c3aac4788e81e26e90d14dc6367ca257714f5c447780945952568a32",
+    "settled": "0f33f280565d2fba12ec90954154c87d2a1dd8fe0590a49e159bc7290dd6d808"
+  },
+  "balances": {
+    "borrowed": {
+      "plainLenderCash": 0,
+      "plainCollateral": 1000,
+      "poolCash": 0,
+      "poolCollateral": 1000,
+      "debt": 700.1534247
+    },
+    "seized": {
+      "plainLenderCash": 0,
+      "plainCollateral": 0,
+      "poolCash": 0,
+      "poolCollateral": 1000,
+      "debt": 700.1534247
+    },
+    "settled": {
+      "plainLenderCash": 0,
+      "plainCollateral": 0,
+      "poolCash": 700.1534247,
+      "poolCollateral": 0,
+      "debt": 0
+    }
+  }
+}
