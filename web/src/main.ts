@@ -1,9 +1,10 @@
-import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/figtree/wght.css";
 import "./duel.ts";
 import { byId } from "./dom.ts";
+import { face, MARK, type Who } from "./faces.ts";
 import "./record.ts";
-import { startMotion } from "./motion.ts";
 import "./style.css";
+import "./vault.ts";
 
 // --- Light and dark ------------------------------------------------------------------
 
@@ -11,7 +12,7 @@ const root = document.documentElement;
 const themeButton = byId<HTMLButtonElement>("theme");
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : systemDark.matches);
-const nameTheme = () => (themeButton.textContent = isDark() ? "Light mode" : "Dark mode");
+const nameTheme = () => themeButton.setAttribute("aria-label", isDark() ? "Light mode" : "Dark mode");
 
 themeButton.addEventListener("click", () => {
   root.dataset.theme = isDark() ? "light" : "dark";
@@ -33,6 +34,18 @@ async function withDiagram(page: HTMLElement, html: string) {
   page.innerHTML = html.replace("<!-- diagram -->", svg);
 }
 
+/** What the guard says at the top of each page. */
+const SAYS: Record<string, string> = {
+  lending: "I'll hold the tokens.",
+  check: "Let me look into it.",
+  wallet: "Only test money here.",
+  proof: "Go on, check me.",
+  judges: "Be tough on me.",
+  docs: "Here's how I work.",
+  paper: "The long version.",
+  security: "I'm not perfect.",
+};
+
 const PAGES: Record<string, { title: string; load: (page: HTMLElement) => Promise<unknown> }> = {
   home: { title: "Covenant: repay the lender first", load: async () => {} },
   lending: { title: "Lending", load: async (p) => (await import("./lending.ts")).show(p) },
@@ -44,6 +57,24 @@ const PAGES: Record<string, { title: string; load: (page: HTMLElement) => Promis
   paper: { title: "White paper", load: async (p) => (p.innerHTML = (await import("./pages/paper.html?raw")).default) },
   security: { title: "Security and limits", load: async (p) => (p.innerHTML = (await import("./pages/security.html?raw")).default) },
 };
+
+/** Puts a page's title and introduction in one panel, with the guard looking on. */
+function addHeader(page: HTMLElement, name: string) {
+  const title = page.querySelector(":scope > h1");
+  if (!title) return;
+  const header = document.createElement("header");
+  header.className = "page-head";
+  const words = document.createElement("div");
+  const lead = page.querySelector(":scope > .lead");
+  title.before(header);
+  words.append(title, ...(lead ? [lead] : []));
+  header.append(words);
+  const guard = document.createElement("div");
+  guard.className = "looking-on";
+  guard.setAttribute("aria-hidden", "true");
+  guard.innerHTML = `<p class="bubble">${SAYS[name]}</p>${MARK}`;
+  header.append(guard);
+}
 
 const menuButton = byId<HTMLButtonElement>("menu");
 const nav = byId("nav");
@@ -77,7 +108,7 @@ async function go(first = false) {
 
   if (!loaded.has(name)) {
     if (name !== "home") page.textContent = "Loading…";
-    loaded.set(name, PAGES[name].load(page));
+    loaded.set(name, PAGES[name].load(page).then(() => addHeader(page, name)));
   }
   try {
     await loaded.get(name);
@@ -94,8 +125,6 @@ void go(true);
 
 // --- Home ----------------------------------------------------------------------------
 
-startMotion(byId<HTMLCanvasElement>("motion"));
-
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 byId("to-demo").addEventListener("click", () => {
   byId("demo").scrollIntoView({ behavior: calm() ? "auto" : "smooth" });
@@ -104,17 +133,4 @@ byId("to-demo").addEventListener("click", () => {
   byId("next").focus({ preventScroll: true });
 });
 
-const tour = byId("tour");
-const slide = (by: number) => {
-  const step = tour.children[1].getBoundingClientRect().left - tour.children[0].getBoundingClientRect().left;
-  tour.scrollBy({ left: by * step, behavior: calm() ? "auto" : "smooth" });
-};
-const tourButtons = [byId<HTMLButtonElement>("tour-back"), byId<HTMLButtonElement>("tour-next")];
-tourButtons[0].addEventListener("click", () => slide(-1));
-tourButtons[1].addEventListener("click", () => slide(1));
-const updateTour = () => {
-  tourButtons[0].disabled = tour.scrollLeft < 4;
-  tourButtons[1].disabled = tour.scrollLeft + tour.clientWidth > tour.scrollWidth - 4;
-};
-tour.addEventListener("scroll", updateTour, { passive: true });
-new ResizeObserver(updateTour).observe(tour);
+byId("users").querySelectorAll<HTMLElement>("[data-face]").forEach((li) => li.prepend(face(li.dataset.face as Who, "happy")));

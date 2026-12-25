@@ -9,8 +9,8 @@
     <meta property="og:description" content="A Stellar smart contract that stops token companies seizing loan collateral without repaying the lender." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://covenant-stellar.vercel.app/" />
-    <meta name="theme-color" content="#1d2bd8" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231d2bd8'/><path d='M9 15h14v9H9zM12 15v-3a4 4 0 0 1 8 0v3' fill='none' stroke='white' stroke-width='2.5'/></svg>" />
+    <meta name="theme-color" content="#0b1b5c" />
+    <link rel="icon" href="/logo.svg" type="image/svg+xml" />
     <script>
       // Before the first paint, so the page never flashes the wrong theme or page.
       if (location.hash.length > 2) document.documentElement.classList.add("deep");
@@ -23,7 +23,7 @@
     <a class="skip" href="#main">Skip to content</a>
     <header class="bar">
       <div class="wrap">
-        <a class="brand" href="#/">Covenant</a>
+        <a class="brand" href="#/"><svg class="mark-logo" width="36" height="32" viewBox="8 9 52 46" aria-hidden="true"><path d="M37 14.5H30a17.5 17.5 0 0 0 0 35h7" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><g class="lock"><rect x="29" y="21.5" width="27" height="21" rx="6.5" fill="currentColor" stroke="var(--under, var(--bg))" stroke-width="3.5"/><g class="eyes" fill="var(--under, var(--bg))"><circle cx="38" cy="32" r="2.6"/><circle cx="47" cy="32" r="2.6"/></g></g></svg>Covenant</a>
         <button id="menu" type="button" class="quiet small" aria-expanded="false" aria-controls="nav">Menu</button>
         <nav id="nav" aria-label="Main">
           <a href="#/lending">Lending</a>
@@ -33,26 +33,58 @@
           <a href="#/judges">Judges</a>
           <a href="#/docs">Docs</a>
         </nav>
-        <button id="theme" type="button" class="quiet small"></button>
+        <button id="theme" type="button" class="round" aria-label="Dark mode"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
       </div>
     </header>
 
     <main id="main" tabindex="-1">
       <div data-page="home">
         <section class="hero">
-          <canvas id="motion" aria-hidden="true"></canvas>
-          <div class="wrap">
-            <h1>Take the tokens back? Repay the lender first.</h1>
-            <p class="lead">Many token companies on Stellar can pull their tokens out of any wallet, even while those tokens protect a loan. Covenant makes them repay the lender first.</p>
-            <p class="actions">
-              <button id="to-demo" type="button">Play the demo</button>
-              <a class="button quiet" href="#/check">Check a real token</a>
-            </p>
+          <div class="stage">
+            <div class="pitch">
+              <h1>Take the tokens back? Repay the lender first.</h1>
+              <p class="lead">Many token companies on Stellar can pull their tokens out of any wallet, even while they protect a loan. Covenant is the guard that says no until the lender is paid.</p>
+              <p class="actions">
+                <button id="to-demo" type="button">Play the real demo</button>
+                <a class="button quiet" href="#/check">Check a real token</a>
+              </p>
+            </div>
+            <div class="game">
+              <div id="vault" class="vault" data-state="idle">
+                <p id="vault-says" class="bubble" role="status"></p>
+                <svg viewBox="40 -14 610 484" aria-hidden="true">
+                  <path class="shackle" d="M330 140H230a150 150 0 0 0 0 300H330" />
+                  <g class="coins"><g class="coin" style="--i:0"><circle cx="165" cy="228" r="27"/><circle class="rim" cx="165" cy="228" r="18"/></g><g class="coin" style="--i:1"><circle cx="228" cy="228" r="27"/><circle class="rim" cx="228" cy="228" r="18"/></g><g class="coin" style="--i:2"><circle cx="165" cy="290" r="27"/><circle class="rim" cx="165" cy="290" r="18"/></g><g class="coin" style="--i:3"><circle cx="228" cy="290" r="27"/><circle class="rim" cx="228" cy="290" r="18"/></g><g class="coin" style="--i:4"><circle cx="165" cy="352" r="27"/><circle class="rim" cx="165" cy="352" r="18"/></g><g class="coin" style="--i:5"><circle cx="228" cy="352" r="27"/><circle class="rim" cx="228" cy="352" r="18"/></g></g>
+                  <g class="grabber">
+                    <path class="arm" d="M590 300q-40 34-78 4" />
+                    <path class="arm" d="M590 280q-40-34-78-4" />
+                    <circle cx="592" cy="290" r="44" />
+                    <g class="eyes"><circle cx="578" cy="282" r="6" /><circle cx="602" cy="282" r="6" /></g>
+                    <path class="mouth" d="M576 306q14 10 28 0" />
+                  </g>
+                  <g class="guard">
+                    <rect x="290" y="230" width="160" height="120" rx="36" />
+                    <g class="lids"><g class="eyes"><circle cx="343" cy="284" r="13" /><circle cx="397" cy="284" r="13" /></g></g>
+                    <path class="mouth" d="M356 318h28" />
+                    <path class="mouth smile" d="M350 314q20 20 40 0" />
+                  </g>
+                </svg>
+              </div>
+              <div class="pad">
+                <div class="buttons">
+                  <button id="vault-grab" type="button">Grab the tokens</button>
+                  <button id="vault-pay" type="button" class="quiet">Repay $700</button>
+                </div>
+                <label class="switch"><input id="vault-power" type="checkbox" role="switch" checked /><span></span>Covenant</label>
+              </div>
+              <p id="vault-score" class="score" role="status"></p>
+            </div>
           </div>
         </section>
 
         <section id="demo" class="demo wrap" aria-labelledby="demo-title">
-          <h2 id="demo-title" class="hidden" tabindex="-1">Demo</h2>
+          <h2 id="demo-title" tabindex="-1">That was a cartoon. This is the real thing.</h2>
+          <p class="lead">Two identical loans on Stellar's test network. One has Covenant. You play the token company.</p>
           <div class="controls">
             <p id="hint" role="status">You're the company that made these tokens. See what happens when you take them back.</p>
             <div class="buttons">
@@ -80,29 +112,50 @@
           <ol id="story" class="log" aria-label="What happened"></ol>
         </section>
 
-        <section class="field">
-          <div class="wrap">
-            <h2>$3.56 billion in tokens. Almost none of it backs a loan.</h2>
-            <div class="scale" role="img" aria-label="Of 3.56 billion dollars of tokenized assets on Stellar, 4.2 million dollars, about 0.1 percent, is used as loan collateral."><i></i></div>
-            <p class="scale-key"><b>$4.2 million, about 0.1%, is used as security for loans.</b> That's the thin white line on the left.</p>
-            <p>
-              One reason is clawback, the company's power to pull tokens out of any wallet. RedStone found it switched on
-              for 97.8% of the value it checked, and says what happens to a lender when it's used:
-              <q>The loan remains, with nothing behind it.</q>
-            </p>
-            <p class="source">
-              <a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone Research</a>, data from 16 October 2026. The 97.8% covers $1.16 billion issued as classic Stellar assets.
-            </p>
+        <section class="wrap">
+          <div class="field">
+            <div>
+              <h2>Only 1 dollar in every 850 backs a loan.</h2>
+              <p>Stellar holds $3.56 billion of tokenized assets. Just $4.2 million of it, about 0.1%, is used as security for loans.</p>
+              <p>One reason is the company's power to pull tokens out of any wallet. RedStone found it switched on for 97.8% of the value it checked, and says what a lender is left with: <q>The loan remains, with nothing behind it.</q></p>
+              <p class="source"><a href="https://www.redstone.finance/research/next-phase-rwa-stellar-2026/" target="_blank" rel="noopener">RedStone Research</a>, data from 16 October 2026. The 97.8% covers $1.16 billion issued as classic Stellar assets.</p>
+            </div>
+            <div class="dots" role="img" aria-label="850 dots. One of them, the only bright one, is the share used as loan security."><i></i></div>
           </div>
         </section>
 
         <section class="wrap">
-          <h2>How it works</h2>
+          <h2>How the guard gets the job</h2>
           <ol class="steps">
-            <li><h3>Hand over</h3><p>The company gives its powers over the token to the Covenant contract.</p></li>
-            <li><h3>Lock</h3><p>It locks the token's original key for good, so every power over the token goes through the contract.</p></li>
-            <li><h3>Repay first</h3><p>It can still take tokens back. If they protect a loan, the lender is repaid in the same transaction, or nothing happens.</p></li>
+            <li><svg viewBox="0 0 120 84" aria-hidden="true"><circle class="sky" cx="26" cy="42" r="20" /><path class="ink" d="M46 42h34M68 42v11M78 42v9" /><rect class="fill" x="84" y="20" width="34" height="44" rx="12" /><circle class="hole" cx="96" cy="40" r="3.4" /><circle class="hole" cx="107" cy="40" r="3.4" /></svg><h3>The company hands over its powers</h3><p>Every power over the token goes to the Covenant contract.</p></li>
+            <li><svg viewBox="0 0 120 84" aria-hidden="true"><path class="ink" d="M42 38V26a18 18 0 0 1 36 0v12" /><rect class="fill" x="30" y="36" width="60" height="44" rx="14" /><path class="hole-line" d="M50 60q4-5 8 0M64 60q4-5 8 0" /></svg><h3>It locks its old key for good</h3><p>There's no back door. Anyone can check that the key is locked.</p></li>
+            <li><svg viewBox="0 0 120 84" aria-hidden="true"><rect class="note-paper" x="4" y="24" width="52" height="34" rx="6" /><circle class="fill" cx="30" cy="41" r="8" /><path class="ink" d="M64 34h-2m2 0h10m-4-5 6 5-6 5M76 50H64m4-5-6 5 6 5" /><circle class="sun" cx="98" cy="41" r="19" /><circle class="sun-rim" cx="98" cy="41" r="12" /></svg><h3>Pay first, then take</h3><p>It can still take tokens back. If they protect a loan, the lender is repaid in the same transaction, or nothing happens.</p></li>
           </ol>
+        </section>
+
+        <section class="wrap">
+          <h2>What the company keeps, and what it gives up</h2>
+          <div class="powers">
+            <article class="can">
+              <h3>It still can</h3>
+              <ul>
+                <li>Take tokens back, once the lender is repaid</li>
+                <li>Choose which lending pools to protect</li>
+                <li>Move its role to a new key</li>
+                <li>Leave Covenant, after giving notice</li>
+              </ul>
+            </article>
+            <article class="cannot">
+              <h3>It never can</h3>
+              <ul>
+                <li>Take tokens from a protected pool while the loan is unpaid</li>
+                <li>Freeze a protected pool</li>
+                <li>End the protection while a loan is open</li>
+                <li>Go around the guard with its old key</li>
+              </ul>
+              <a class="button" href="#/lending">Try it on a real loan</a>
+            </article>
+          </div>
         </section>
 
         <section class="wrap">
@@ -115,39 +168,33 @@
           <p class="note"><a href="#/proof">See all 13 transactions on the Proof page</a></p>
         </section>
 
-        <section class="wrap" aria-labelledby="tour-title">
-          <div class="tour-head">
-            <h2 id="tour-title">Try each part</h2>
-            <div class="buttons">
-              <button id="tour-back" type="button" class="quiet small" aria-label="Back one part">Back</button>
-              <button id="tour-next" type="button" class="quiet small" aria-label="Next part">Next</button>
-            </div>
-          </div>
-          <ul id="tour" class="tour" tabindex="0" aria-labelledby="tour-title">
-            <li><div class="art art-lend" aria-hidden="true"><i></i><i></i><i></i></div><h3>Take out a loan</h3><p>Borrow against test tokens. Then repay, never repay, or let the company try to grab them.</p><a href="#/lending">Open Lending</a></li>
-            <li><div class="art art-check" aria-hidden="true"><i></i><i></i><i></i></div><h3>Check a real token</h3><p>See whether the company behind any Stellar token can freeze it or take it back.</p><a href="#/check">Open Token check</a></li>
-            <li><div class="art art-wallet" aria-hidden="true"><i></i><i></i><i></i></div><h3>Get a wallet</h3><p>Use a test wallet made in one click, or connect your own.</p><a href="#/wallet">Open Wallet</a></li>
-            <li><div class="art art-proof" aria-hidden="true"><i></i><i></i><i></i></div><h3>See the proof</h3><p>Your browser asks Stellar whether each thing we say happened really did.</p><a href="#/proof">Open Proof</a></li>
-            <li><div class="art art-judges" aria-hidden="true"><i></i><i></i><i></i></div><h3>Judge it</h3><p>What works, what doesn't yet, and answers to the hard questions.</p><a href="#/judges">Open Judges</a></li>
+        <section class="wrap">
+          <h2>Go and poke at it</h2>
+          <ul class="tiles">
+            <li class="t-lend"><a href="#/lending"><div class="art art-lend" aria-hidden="true"><i></i><i></i><i></i></div><h3>Take out a loan</h3><p>Borrow against test tokens. Then repay, never repay, or let the company try to grab them.</p></a></li>
+            <li class="t-check"><a href="#/check"><div class="art art-check" aria-hidden="true"><i></i><i></i><i></i></div><h3>Check a real token</h3><p>See whether the company behind any Stellar token can freeze it or take it back.</p></a></li>
+            <li class="t-wallet"><a href="#/wallet"><div class="art art-wallet" aria-hidden="true"><i></i><i></i><i></i></div><h3>Get a wallet</h3><p>One click for a test wallet, or connect your own.</p></a></li>
+            <li class="t-proof"><a href="#/proof"><div class="art art-proof" aria-hidden="true"><i></i><i></i><i></i></div><h3>See the proof</h3><p>Your browser asks Stellar whether it all really happened.</p></a></li>
+            <li class="t-judges"><a href="#/judges"><div class="art art-judges" aria-hidden="true"><i></i><i></i><i></i></div><h3>Judge it</h3><p>What works, what doesn't yet, and the hard questions.</p></a></li>
           </ul>
         </section>
 
         <section class="wrap">
           <h2>Who would use it</h2>
-          <ul class="rows">
-            <li><b>Token companies</b><span>People can borrow against their token instead of selling it. They keep the power to take tokens back, and choose which lending pools to protect.</span></li>
-            <li><b>Lending apps</b><span>They can accept tokens they'd otherwise avoid. A pool connects by adding four functions.</span></li>
-            <li><b>Institutional lenders</b><span>The promise is enforced by code, and they can check it on a public ledger before lending.</span></li>
-            <li><b>Tokenization platforms</b><span>They can offer clients a loan-ready version of a token, and leave existing tokens alone.</span></li>
+          <ul id="users" class="users">
+            <li data-face="company"><h3>Token companies</h3><p>People can borrow against their token instead of selling it. They keep the power to take tokens back.</p></li>
+            <li data-face="lender"><h3>Lending apps</h3><p>They can accept tokens they'd otherwise avoid. A pool connects by adding four functions.</p></li>
+            <li data-face="borrower"><h3>Institutional lenders</h3><p>The promise is enforced by code, and they can check it before lending.</p></li>
+            <li data-face="buyer"><h3>Tokenization platforms</h3><p>They can offer a loan-ready version of a token, and leave existing tokens alone.</p></li>
           </ul>
         </section>
 
         <section class="wrap">
           <h2>What makes it different</h2>
-          <ul class="rows">
-            <li><b><a href="https://github.com/Khalid-000-ME/RWA-Guard" target="_blank" rel="noopener">RWA Guard</a></b><span>Watches for a freeze or clawback, then pauses the lending pool. It needs nothing from the token company, but the tokens may already be gone.</span></li>
-            <li><b>Covenant</b><span>Stops the clawback unless the lender is repaid in the same transaction. The token company has to opt in.</span></li>
-          </ul>
+          <div class="versus">
+            <article><h3><a href="https://github.com/Khalid-000-ME/RWA-Guard" target="_blank" rel="noopener">RWA Guard</a> reacts</h3><p>It watches for a freeze or clawback, then pauses the lending pool. It needs nothing from the token company, but the tokens may already be gone.</p></article>
+            <article class="us"><h3>Covenant prevents</h3><p>It stops the clawback unless the lender is repaid in the same transaction. The token company has to opt in.</p></article>
+          </div>
         </section>
       </div>
 
@@ -165,7 +212,7 @@
     <footer>
       <div class="wrap">
         <div class="foot-about">
-          <p class="brand">Covenant</p>
+          <p class="brand"><svg class="mark-logo" width="36" height="32" viewBox="8 9 52 46" aria-hidden="true"><path d="M37 14.5H30a17.5 17.5 0 0 0 0 35h7" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><g class="lock"><rect x="29" y="21.5" width="27" height="21" rx="6.5" fill="currentColor" stroke="var(--under, var(--bg))" stroke-width="3.5"/><g class="eyes" fill="var(--under, var(--bg))"><circle cx="38" cy="32" r="2.6"/><circle cx="47" cy="32" r="2.6"/></g></g></svg>Covenant</p>
           <p>A hackathon prototype on Stellar's test network. It hasn't been audited, and all the money here is test money.</p>
         </div>
         <nav aria-label="Try it">

@@ -1,3 +1,5 @@
+<img src="web/public/logo.svg" width="96" alt="">
+
 # Covenant
 
 **Some token companies can take their tokens back at any time, so lenders are afraid to accept them. Covenant makes the company repay the lender first.**
@@ -8,7 +10,7 @@ Covenant is a smart contract on Stellar. A token's issuer hands it the token's a
 
 **[Play the live demo](https://covenant-stellar.vercel.app)**. No wallet needed. You're the token company: take the tokens back from two lenders and see what happens to each.
 
-[![Two lenders after the company takes its tokens back. Without Covenant, the lender has nothing left. With Covenant, the attempt is refused and nothing moves.](docs/demo.png)](https://covenant-stellar.vercel.app)
+[![The Covenant home page. A guard shaped like a padlock stops a token company from grabbing the tokens that protect a loan.](docs/demo.png)](https://covenant-stellar.vercel.app)
 
 Then explore the rest:
 

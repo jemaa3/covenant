@@ -1,6 +1,7 @@
 /** The home page demo: two identical loans, and a company that wants its tokens back. */
 import type { Balances } from "./demo.ts";
 import { byId, dollars, element, logLine } from "./dom.ts";
+import { face, type Feeling } from "./faces.ts";
 import lastRun from "./last-run.json";
 import { live, recorded, type Playback } from "./playback.ts";
 
@@ -35,6 +36,12 @@ const PEOPLE: [Holder, string][] = [
   ["company", "Token company"],
 ];
 
+function feeling(holder: Holder, { mood, tokens }: LaneState): Feeling {
+  if (holder === "lender") return mood === "bad" ? "sad" : mood === "good" ? "happy" : "calm";
+  if (holder === "company") return tokens === "company" ? "happy" : mood === "good" ? "sad" : "calm";
+  return "calm";
+}
+
 function drawLane(lane: Lane, state: LaneState) {
   const rows = PEOPLE.map(([holder, name]) => {
     const row = element("div", "", `holder ${holder}`);
@@ -53,7 +60,9 @@ function drawLane(lane: Lane, state: LaneState) {
     }
     const holding = element("p", "", "holding");
     holding.append(element("b", state.cash[holder]), ` ${has ? COLLATERAL.toLocaleString("en-US") : "0"} tokens`);
-    row.append(element("h4", name), holding, blocks);
+    const who = element("h4", name);
+    who.prepend(face(holder, feeling(holder, state)));
+    row.append(who, holding, blocks);
     return row;
   });
   const box = document.querySelector(`#${lane} .box`)!;

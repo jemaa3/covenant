@@ -1,6 +1,7 @@
 /** The whole life of one loan, with the visitor's own wallet as the borrower. */
 import { button, dollars, element, explain, link, logLine } from "./dom.ts";
 import { makeTestWallet, onWallet, wallet } from "./session.ts";
+import { face, type Who } from "./faces.ts";
 import * as loan from "./personal-loan.ts";
 
 const MAX_LOAN = 700;
@@ -8,6 +9,8 @@ const MAX_LOAN = 700;
 const CLOCK_SLACK = 7;
 
 const NAMES: Record<loan.Who, string> = { you: "You", pool: "Lending pool", company: "Token company", buyer: "Buyer" };
+
+const FACES: Record<loan.Who, Who> = { you: "borrower", pool: "lender", company: "company", buyer: "buyer" };
 
 export function show(page: HTMLElement) {
   const status = element("p", "", "status");
@@ -68,8 +71,12 @@ export function show(page: HTMLElement) {
     label.htmlFor = "amount";
     const range = element("input");
     Object.assign(range, { id: "amount", type: "range", min: "100", max: String(MAX_LOAN), step: "50", value: "500" });
+    const big = element("output", "", "amount");
+    big.htmlFor.add("amount");
     const go = button("", () => void borrow(Number(range.value)));
     const update = () => {
+      big.textContent = dollars(Number(range.value));
+      range.style.setProperty("--at", `${((Number(range.value) - 100) / (MAX_LOAN - 100)) * 100}%`);
       go.textContent = `Borrow ${dollars(Number(range.value))}`;
       range.setAttribute("aria-valuetext", dollars(Number(range.value)));
     };
@@ -77,6 +84,7 @@ export function show(page: HTMLElement) {
     update();
     card.append(
       label,
+      big,
       range,
       element("p", "You give 1,000 test tokens as security. Each is worth $1 here, and you can borrow up to 70% of that.", "note"),
       go,
@@ -203,7 +211,9 @@ export function show(page: HTMLElement) {
       fill.style.width = `${Math.min(100, tokens / 10)}%`;
       bar.append(fill);
       const n = tokens.toLocaleString("en-US", { maximumFractionDigits: 2 });
-      li.append(element("b", NAMES[who]), element("span", dollars(Math.round(cash * 100) / 100)), element("span", `${n} tokens`), bar);
+      const name = element("b", NAMES[who]);
+      name.prepend(face(FACES[who], tokens > 0 ? "happy" : "calm"));
+      li.append(name, element("span", dollars(Math.round(cash * 100) / 100)), element("span", `${n} tokens`), bar);
       list.append(li);
     });
     return list;
