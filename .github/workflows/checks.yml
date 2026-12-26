@@ -19,9 +19,12 @@ jobs:
       - name: Tests and coverage
         shell: bash # Stops on a failed test, even though the output goes through tee.
         run: |
-          cargo llvm-cov --workspace --ignore-filename-regex 'test|bad-pool' --fail-under-lines 95 | tee coverage.txt
+          cargo llvm-cov --workspace --ignore-filename-regex 'test|bad-pool' --fail-under-lines 95 2>&1 | tee coverage.txt
           echo "::notice title=Coverage::$(grep TOTAL coverage.txt | tr -s ' ')"
           echo "::notice title=Tests::$(grep -h 'test result' coverage.txt | awk '{ passed += $4; failed += $6 } END { print passed " passed, " failed " failed" }')"
+      - name: Say why it failed
+        if: failure()
+        run: grep -E "FAILED|panicked|^error|\\.rs .*%|TOTAL" coverage.txt | tail -25 | tr -s ' ' | sed 's/^/::error::/'
 
   website:
     runs-on: ubuntu-latest
@@ -38,4 +41,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Website tests, including the code hashes of every contract
-        run: npm test
+        shell: bash
+        run: npm test 2>&1 | tee tests.txt
+      - name: Say why it failed
+        if: failure()
+        run: grep -vE "^✔|^ℹ|^$" tests.txt | head -20 | sed 's/^/::error::/'
