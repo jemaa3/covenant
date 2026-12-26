@@ -7,21 +7,13 @@ const refused = entry(lastRun.transactions.refused);
 const settled = entry(lastRun.transactions.settled);
 const paid = dollars(Number(lastRun.balances.settled.poolCash.toFixed(2)));
 
-function fill(id: string, e: typeof refused, title: string, lines: string[]) {
-  const list = element("ol");
-  list.append(...lines.map((text) => element("li", text)));
-  const foot = element("p", `Ledger ${e.ledger.toLocaleString("en-US")}. `, "note");
-  foot.append(explorerLink("See it on Stellar", `tx/${e.hash}`));
-  byId(id).replaceChildren(element("code", `${e.call}()`), element("h3", title), list, foot);
+function fill(id: string, e: typeof refused, title: string, result: string, text: string) {
+  const top = element("div", "", "top");
+  top.append(element("h2", title), element("b", result));
+  const foot = element("p", "", "ledger");
+  foot.append(element("code", `${e.call}()`), explorerLink(`Ledger ${e.ledger.toLocaleString("en-US")}`, `tx/${e.hash}`));
+  byId(id).replaceChildren(top, element("p", text), foot);
 }
 
-fill("record-refused", refused, "Refused. Nothing moved.", [
-  "The company asks for 1,000 tokens.",
-  "The guard sees they protect a loan.",
-  "The whole transaction fails.",
-]);
-fill("record-settled", settled, "Repaid, then taken.", [
-  `The company pays the pool ${paid}.`,
-  "The pool marks the loan as repaid.",
-  "The guard takes 1,000 tokens for the company.",
-]);
+fill("record-refused", refused, "The company takes the tokens", "Refused", "They protect a loan, so nothing moves.");
+fill("record-settled", settled, "The company repays, then takes them", "Completed", `The lender gets ${paid} in the same transaction.`);

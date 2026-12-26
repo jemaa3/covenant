@@ -1,13 +1,11 @@
 /** The home page demo: two identical loans, and a company that wants its tokens back. */
 import type { Balances } from "./demo.ts";
 import { byId, dollars, element, logLine } from "./dom.ts";
-import { face, type Feeling } from "./faces.ts";
 import lastRun from "./last-run.json";
 import { live, recorded, type Playback } from "./playback.ts";
 
 const COLLATERAL = 1_000;
 const LOAN = 700;
-const BLOCKS = 10; // each stands for 100 tokens
 const RUN_DATE = new Date(`${lastRun.date}T12:00`).toLocaleDateString("en-GB", { dateStyle: "long" });
 
 const mainButton = byId<HTMLButtonElement>("next");
@@ -36,33 +34,14 @@ const PEOPLE: [Holder, string][] = [
   ["company", "Token company"],
 ];
 
-function feeling(holder: Holder, { mood, tokens }: LaneState): Feeling {
-  if (holder === "lender") return mood === "bad" ? "sad" : mood === "good" ? "happy" : "calm";
-  if (holder === "company") return tokens === "company" ? "happy" : mood === "good" ? "sad" : "calm";
-  return "calm";
-}
-
 function drawLane(lane: Lane, state: LaneState) {
   const rows = PEOPLE.map(([holder, name]) => {
-    const row = element("div", "", `holder ${holder}`);
+    const row = element("div", "", "holder");
     const has = state.tokens === holder;
-    const blocks = element("div", "", "blocks");
-    blocks.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < BLOCKS; i++) {
-      const slot = element("span");
-      if (has) {
-        const block = element("i");
-        // Shared names let the browser animate each block between holders.
-        block.style.setProperty("view-transition-name", `${lane}-${i}`);
-        slot.append(block);
-      }
-      blocks.append(slot);
-    }
-    const holding = element("p", "", "holding");
-    holding.append(element("b", state.cash[holder]), ` ${has ? COLLATERAL.toLocaleString("en-US") : "0"} tokens`);
-    const who = element("h4", name);
-    who.prepend(face(holder, feeling(holder, state)));
-    row.append(who, holding, blocks);
+    const tokens = element("p", has ? `${COLLATERAL.toLocaleString("en-US")} tokens` : "0 tokens", has ? "tokens has" : "tokens");
+    // A shared name lets the browser slide the tokens from one holder to the next.
+    if (has) tokens.style.setProperty("view-transition-name", `${lane}-tokens`);
+    row.append(element("h4", name), element("p", state.cash[holder], "cash"), tokens);
     return row;
   });
   const box = document.querySelector(`#${lane} .box`)!;
@@ -184,7 +163,7 @@ function showStep() {
   hint.textContent = step?.hint ?? "One lender lost everything. The other got every dollar back. That's Covenant.";
 }
 
-function opening(message = "You're the company that made these tokens. See what happens when you take them back.") {
+function opening(message = "Two identical loans on Stellar's test network. Only one uses Covenant.") {
   at = -1;
   track();
   hint.textContent = message;

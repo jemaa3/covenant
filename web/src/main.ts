@@ -1,10 +1,7 @@
-import "@fontsource-variable/figtree/wght.css";
 import "./duel.ts";
 import { byId } from "./dom.ts";
-import { face, MARK, type Who } from "./faces.ts";
 import "./record.ts";
 import "./style.css";
-import "./vault.ts";
 
 // --- Light and dark ------------------------------------------------------------------
 
@@ -34,18 +31,6 @@ async function withDiagram(page: HTMLElement, html: string) {
   page.innerHTML = html.replace("<!-- diagram -->", svg);
 }
 
-/** What the guard says at the top of each page. */
-const SAYS: Record<string, string> = {
-  lending: "I'll hold the tokens.",
-  check: "Let me look into it.",
-  wallet: "Only test money here.",
-  proof: "Go on, check me.",
-  judges: "Be tough on me.",
-  docs: "Here's how I work.",
-  paper: "The long version.",
-  security: "I'm not perfect.",
-};
-
 const PAGES: Record<string, { title: string; load: (page: HTMLElement) => Promise<unknown> }> = {
   home: { title: "Covenant: repay the lender first", load: async () => {} },
   lending: { title: "Lending", load: async (p) => (await import("./lending.ts")).show(p) },
@@ -57,24 +42,6 @@ const PAGES: Record<string, { title: string; load: (page: HTMLElement) => Promis
   paper: { title: "White paper", load: async (p) => (p.innerHTML = (await import("./pages/paper.html?raw")).default) },
   security: { title: "Security and limits", load: async (p) => (p.innerHTML = (await import("./pages/security.html?raw")).default) },
 };
-
-/** Puts a page's title and introduction in one panel, with the guard looking on. */
-function addHeader(page: HTMLElement, name: string) {
-  const title = page.querySelector(":scope > h1");
-  if (!title) return;
-  const header = document.createElement("header");
-  header.className = "page-head";
-  const words = document.createElement("div");
-  const lead = page.querySelector(":scope > .lead");
-  title.before(header);
-  words.append(title, ...(lead ? [lead] : []));
-  header.append(words);
-  const guard = document.createElement("div");
-  guard.className = "looking-on";
-  guard.setAttribute("aria-hidden", "true");
-  guard.innerHTML = `<p class="bubble">${SAYS[name]}</p>${MARK}`;
-  header.append(guard);
-}
 
 const menuButton = byId<HTMLButtonElement>("menu");
 const nav = byId("nav");
@@ -108,7 +75,7 @@ async function go(first = false) {
 
   if (!loaded.has(name)) {
     if (name !== "home") page.textContent = "Loading…";
-    loaded.set(name, PAGES[name].load(page).then(() => addHeader(page, name)));
+    loaded.set(name, PAGES[name].load(page));
   }
   try {
     await loaded.get(name);
@@ -133,4 +100,26 @@ byId("to-demo").addEventListener("click", () => {
   byId("next").focus({ preventScroll: true });
 });
 
-byId("users").querySelectorAll<HTMLElement>("[data-face]").forEach((li) => li.prepend(face(li.dataset.face as Who, "happy")));
+// --- Speed ---------------------------------------------------------------------------
+
+const IMPORTS = [
+  () => import("./lending.ts"),
+  () => import("./check.ts"),
+  () => import("./proof.ts"),
+  () => import("./wallet.ts"),
+  () => import("./pages/judges.html?raw"),
+  () => import("./pages/docs.html?raw"),
+  () => import("./pages/paper.html?raw"),
+  () => import("./pages/security.html?raw"),
+];
+
+/** Once the first page is ready, fetches the others in the background so they open at once. */
+async function warmUp() {
+  byId("diagram").innerHTML = (await import("./pages/architecture.svg?raw")).default;
+  if ((navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
+  for (const load of IMPORTS) await load();
+}
+const whenIdle = window.requestIdleCallback ?? ((f: () => void) => setTimeout(f, 300));
+const startWarmUp = () => whenIdle(() => void warmUp().catch(() => {})); // a page still loads when it's opened
+if (document.readyState === "complete") startWarmUp();
+else addEventListener("load", startWarmUp, { once: true });

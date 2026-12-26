@@ -10,7 +10,7 @@ Covenant is a smart contract on Stellar. A token's issuer hands it the token's a
 
 **[Play the live demo](https://covenant-stellar.vercel.app)**. No wallet needed. You're the token company: take the tokens back from two lenders and see what happens to each.
 
-[![The Covenant home page. A guard shaped like a padlock stops a token company from grabbing the tokens that protect a loan.](docs/demo.png)](https://covenant-stellar.vercel.app)
+[![The Covenant home page, with two real transactions: the company tries to take the tokens and is refused, then repays the lender and gets them.](docs/demo.png)](https://covenant-stellar.vercel.app)
 
 Then explore the rest:
 
