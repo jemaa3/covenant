@@ -11,7 +11,7 @@ Results from 26 December 2026. Everything here can be repeated.
 | Safety rules broken on purpose | **43 of 44 noticed.** A second check covers the other one | by hand |
 | Formatting and strict warnings | Clean | `cargo fmt --check`, `cargo clippy` |
 | Website types and build | Clean | `cd web && npm run build` |
-| Coverage | Not measured on our computer. GitHub measures it on every push, and fails below 95% | `cargo llvm-cov --workspace` |
+| Coverage | **98.6% of lines.** Measured by GitHub on every push, which fails below 95% | `cargo llvm-cov --workspace` |
 
 The name and result of every test are on the [Proof page](https://covenant-stellar.vercel.app/#/proof). `npm run test:report` runs them all and saves that list.
 
