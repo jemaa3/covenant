@@ -12,6 +12,8 @@ const ONE: i128 = 10_000_000;
 const NOTICE: u64 = 7 * 86_400;
 const TERM: u64 = 30 * 86_400;
 const YEAR: u64 = 31_536_000;
+/// The most yearly interest the issuer agrees to pay: 120%.
+const MAX_RATE: u32 = 12_000;
 
 /// A fund token under a guard, and a pool that lent the borrower $700 against
 /// 1,000 tokens worth $1 each.
@@ -52,7 +54,7 @@ fn world(interest_bps: u32) -> World {
     };
     let pool_id = env.register(Pool, (&lender, &guard_id, &fund_id, &usd_id, terms));
     let pool = PoolClient::new(&env, &pool_id);
-    guard.approve_pool(&pool_id);
+    guard.approve_pool(&pool_id, &MAX_RATE);
     guard.mint(&borrower, &(1_500 * ONE));
     let mint = StellarAssetClient::new(&env, &usd_id);
     mint.mint(&lender, &(5_000 * ONE));
@@ -83,7 +85,9 @@ macro_rules! refused {
 
 // After the macro, so they can use it.
 mod attacks;
+mod liars;
 mod loans;
+mod part_payments;
 mod random;
 
 #[test]
@@ -259,7 +263,7 @@ fn unknown_pools_are_rejected() {
         Error::PoolNotApproved
     );
     refused!(
-        w.guard.try_approve_pool(&w.pool.address),
+        w.guard.try_approve_pool(&w.pool.address, &MAX_RATE),
         Error::PoolAlreadyApproved
     );
 }
@@ -290,7 +294,7 @@ fn only_the_issuer_can_use_the_guard() {
         .try_repay_and_seize(pool, &w.borrower, &ONE, &(700 * ONE))
         .is_err());
     assert!(g.try_set_frozen(&w.borrower, &true).is_err());
-    assert!(g.try_approve_pool(&thief).is_err());
+    assert!(g.try_approve_pool(&thief, &MAX_RATE).is_err());
     assert!(g.try_close_pool(pool).is_err());
     assert!(g.try_remove_pool(pool).is_err());
     assert!(g.try_propose_exit(&thief).is_err());
@@ -418,7 +422,7 @@ fn a_returning_pool_cannot_lend_with_missing_collateral() {
     w.guard.close_pool(&w.pool.address);
     w.guard.remove_pool(&w.pool.address);
     w.guard.seize(&w.pool.address, &(1_000 * ONE));
-    w.guard.approve_pool(&w.pool.address);
+    w.guard.approve_pool(&w.pool.address, &MAX_RATE);
     let victim = Address::generate(&w.env);
     w.guard.mint(&victim, &(1_000 * ONE));
     refused!(
@@ -437,5 +441,5 @@ fn a_returning_pool_cannot_lend_with_missing_collateral() {
 fn only_a_working_pool_can_be_approved() {
     let w = world(0);
     let wallet = Address::generate(&w.env);
-    assert!(w.guard.try_approve_pool(&wallet).is_err());
+    assert!(w.guard.try_approve_pool(&wallet, &MAX_RATE).is_err());
 }

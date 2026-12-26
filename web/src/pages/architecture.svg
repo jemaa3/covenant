@@ -1,6 +1,6 @@
 <svg class="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 620" role="img" aria-labelledby="d-title d-text" font-family="Figtree Variable, Figtree, Inter, Segoe UI, sans-serif" font-size="16">
   <title id="d-title">How Covenant fits together</title>
-  <desc id="d-text">The token company can only act through the Covenant guard, because its old key is locked. The guard is the only admin of the token contract. To take tokens that protect a loan, the guard first repays the lending pool, the pool releases the tokens, and only then are they taken. The borrower gives the pool tokens and gets dollars. The lender gives the pool dollars and is repaid.</desc>
+  <desc id="d-text">The token company can only act through the Covenant guard, because its old key is locked. The guard is the only admin of the token contract. To take tokens that protect a loan, the guard first repays the lending pool, the pool releases the tokens, and only then are they taken. The pool is either ours or a Blend pool behind an adapter. The borrower gives the pool tokens and gets dollars. The lender gives the pool dollars and is repaid.</desc>
   <defs>
     <marker id="d-end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="var(--ink, #14110f)" /></marker>
   </defs>
@@ -32,7 +32,7 @@
     <text x="418" y="74">locked for good</text>
     <text x="48" y="242" fill="#fff">holds the company's powers</text>
     <text x="418" y="242">built into Stellar</text>
-    <text x="48" y="416">holds the tokens that protect each loan</text>
+    <text x="48" y="416">ours, or Blend through an adapter. Holds the tokens</text>
     <text x="48" y="590">gives tokens, gets dollars</text>
     <text x="358" y="590">gives dollars, gets repaid</text>
   </g>

@@ -1,5 +1,5 @@
 <h1>White paper</h1>
-<p class="lead">Covenant: making a token company's clawback safe for lenders. Version 1, December 2026.</p>
+<p class="lead">Covenant: making a token company's clawback safe for lenders. Version 2, December 2026.</p>
 <p class="no-print"><button type="button" class="quiet small" onclick="print()">Print or save as PDF</button></p>
 
 <h2>Summary</h2>
@@ -16,15 +16,22 @@
 <ul>
   <li><b>Ordinary wallets.</b> The company can freeze them and take tokens back, as before.</li>
   <li><b>Approved pools.</b> A direct seizure or freeze is refused.</li>
-  <li><b>Repay and seize.</b> The guard asks the pool what the borrower owes, pays it from the company's account, and takes the tokens. On Stellar a transaction succeeds completely or not at all, so there is no moment when the tokens are gone and the lender is unpaid.</li>
+  <li><b>Repay and seize.</b> The guard asks the pool what the borrower owes, compares it with its own record, pays it from the company's account, checks that the lender's balance went up, and takes the tokens. On Stellar a transaction succeeds completely or not at all, so there is no moment when the tokens are gone and the lender is unpaid.</li>
   <li><b>Leaving.</b> The company can move its powers elsewhere only after public notice and once no loan is open. New loans stop as soon as notice is given.</li>
 </ul>
 
-<h2>3. When the borrower never repays</h2>
+<h2>3. Pools that lie</h2>
+<p>A guard that believes whatever a pool says is only as honest as the pool. So the guard keeps its own record. When a loan opens, the pool reports it and the borrower signs for it. When the company settles, the debt has to be at least what's recorded, and at most that plus the interest the company agreed to. The guard also remembers the code each pool ran when it was approved, and stops new loans if it changes.</p>
+<p>This doesn't remove all trust. Approved code can still close its own loans early.</p>
+
+<h2>4. Working with Blend</h2>
+<p>Blend v2 only changes a loan when its owner signs, and a guard can't sign for a borrower. So a small adapter opens one account contract for each borrower. That account owns the position in Blend, and answers only to the adapter. The adapter lets the borrower use the loan as usual, and lets the guard repay it. Blend's code stays the same, and its liquidations keep working.</p>
+
+<h2>5. When the borrower never repays</h2>
 <p>A lender who claims overdue tokens would hold them in an ordinary wallet, where the company could take them. So the pool offers a safer route. Once a loan is overdue, anyone can pay the debt in full. They receive tokens worth the debt plus 5%, up to what the borrower put in. Anything left stays with the borrower.</p>
 <p>The lender receives money and never holds the tokens. The tokens stay protected until the moment they're sold. This depends on a buyer who wants them at that price.</p>
 
-<h2>4. Ways to attack it</h2>
+<h2>6. Ways to attack it</h2>
 <div class="table" tabindex="0"><table>
   <thead><tr><th>Attempt</th><th>What happens</th></tr></thead>
   <tbody>
@@ -33,23 +40,25 @@
     <tr><td>Remove the pool or leave during a loan</td><td>The guard refuses until every loan is closed.</td></tr>
     <tr><td>Empty a pool, remove it, take leftover tokens, then bring it back</td><td>Worked in our first version. Now the pool refuses to lend until it holds every token it has recorded.</td></tr>
     <tr><td>Change the guard's code</td><td>It has no upgrade function.</td></tr>
-    <tr><td>Approve a dishonest pool</td><td>Possible. The company, lenders and borrowers must all trust the pool's code.</td></tr>
+    <tr><td>A pool invents, inflates or hides a debt</td><td>Refused. It doesn't match the guard's record.</td></tr>
+    <tr><td>A pool keeps the repayment</td><td>Refused. The guard counts what reached the lender.</td></tr>
+    <tr><td>A pool changes its code after approval</td><td>It can't lend any more, and its loans stay protected.</td></tr>
+    <tr><td>A company and an approved pool work together</td><td>Possible. The pool can close its own loans early. Lenders and borrowers must read the pool's code.</td></tr>
     <tr><td>Create many new tokens</td><td>Possible. It can lower the token's value. Covenant doesn't prevent it.</td></tr>
   </tbody>
 </table></div>
 
-<h2>5. Why a company would agree</h2>
+<h2>7. Why a company would agree</h2>
 <p>Someone who can borrow against a token has less reason to sell it. That can make the token more attractive to hold. The cost is small if seizures are rare: the company keeps its powers over ordinary wallets, and when it does take a pool's tokens, it pays the debt and receives the tokens in return.</p>
 <p>It doesn't need to change an existing token. It can offer a separate, loan-ready version. This is our reasoning, not customer feedback. No company has committed to it yet.</p>
 
-<h2>6. What it doesn't solve</h2>
+<h2>8. What it doesn't solve</h2>
 <p>Covenant doesn't price tokens, find buyers or make redemption faster. Repaying first may not suit every court order or sanctions rule, and no lawyer or company has reviewed it. It is an unaudited prototype on the test network. <a href="#/security">The full list of limits</a> is kept up to date.</p>
 
-<h2>7. What comes next</h2>
+<h2>9. What comes next</h2>
 <ol>
   <li>Get feedback from a token company and its lawyers.</li>
-  <li>Add a price feed, and let buyers act before the due date if the token's value falls.</li>
-  <li>Connect an existing lending app instead of our own small pool. <a href="https://github.com/jemaa3/covenant/blob/main/docs/BLEND.md" target="_blank" rel="noopener">What Blend would need</a>.</li>
+  <li>Run a Blend pool with a partner and a real price feed. <a href="https://github.com/jemaa3/covenant/blob/main/docs/BLEND.md" target="_blank" rel="noopener">How the Blend adapter works</a>.</li>
   <li>Get an independent audit before any real money is involved.</li>
 </ol>
 

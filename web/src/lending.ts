@@ -4,6 +4,8 @@ import { makeTestWallet, onWallet, wallet } from "./session.ts";
 import * as loan from "./personal-loan.ts";
 
 const MAX_LOAN = 700;
+/** One part payment. More than a day's interest on the largest loan. */
+const PART = 50;
 /** The network's clock can run a few seconds behind the visitor's. */
 const CLOCK_SLACK = 7;
 
@@ -133,6 +135,13 @@ export function show(page: HTMLElement) {
       return collect("You repaid the lender and got all your tokens back.");
     });
 
+  const repaySome = () =>
+    act(waitFor(`Repaying ${dollars(PART)}…`), async () => {
+      const paid = await loan.repayPart(deal!, PART);
+      log.append(logLine("You", `Repaid ${dollars(PART)} of the loan.`, [["See it", paid.hash]], "good"));
+      return "Part of the loan is paid. Your tokens stay locked until all of it is.";
+    });
+
   /** Returns what's left to the borrower. The loan is already settled if this fails. */
   async function collect(done: string) {
     say(waitFor("Sending the tokens back to you…"));
@@ -186,7 +195,7 @@ export function show(page: HTMLElement) {
     countdown();
     const box = element("div", "", "choices");
     box.append(
-      actionGroup("You, the borrower", `You owe ${dollars(debt)}. Pay it and your tokens come back.`, button("Repay the loan", () => void repay())),
+      actionGroup("You, the borrower", `You owe ${dollars(Math.ceil(debt * 100) / 100)}. Pay all of it and your tokens come back.`, button("Repay the loan", () => void repay()), ...(debt > PART + 1 ? [button(`Repay ${dollars(PART)}`, () => void repaySome(), true)] : [])),
       actionGroup(
         "The token company",
         "It wants the tokens. Can it just take them?",

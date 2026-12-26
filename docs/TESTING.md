@@ -1,15 +1,19 @@
 # Test report
 
-Results from 25 December 2026. Everything here can be repeated.
+Results from 26 December 2026. Everything here can be repeated.
 
 | Check | Result | Command |
 | --- | --- | --- |
-| Contract tests | **62 passed, 0 failed** | `cargo test` |
-| Full scenario on Stellar's test network | **16 checks passed, 0 failed** | `cd web && npm run testnet` |
-| Safety rules broken on purpose | **19 of 20 noticed**, see below | by hand |
+| Contract tests | **105 passed, 0 failed** | `cargo test` |
+| of which against the real Blend v2 contracts | **16 passed, 0 failed** | `cargo test -p covenant-blend-adapter` |
+| Website tests | **17 passed, 0 failed** | `cd web && npm test` |
+| Full scenario on Stellar's test network | **25 checks passed, 0 failed** | `cd web && npm run testnet` |
+| Safety rules broken on purpose | **34 of 35 noticed.** A second check covers the other one | by hand |
 | Formatting and strict warnings | Clean | `cargo fmt --check`, `cargo clippy` |
 | Website types and build | Clean | `cd web && npm run build` |
-| Coverage of the two contracts | **99.3% of lines** (449 of 452). Measured on GitHub in [this run](https://github.com/jemaa3/covenant/actions/runs/51831417601). Every run fails below 95% | `cargo llvm-cov --workspace` |
+| Coverage | Not measured on our computer. GitHub measures it on every push, and fails below 95% | `cargo llvm-cov --workspace` |
+
+The name and result of every test are on the [Proof page](https://covenant-stellar.vercel.app/#/proof). `npm run test:report` runs them all and saves that list.
 
 ## What the contract tests cover
 
@@ -17,18 +21,24 @@ Results from 25 December 2026. Everything here can be repeated.
 | --- | --- |
 | The rule itself | A direct seizure is refused. Repaying first allows it. A failed seizure moves no money |
 | Getting around it | Removing the pool, leaving Covenant, freezing the pool, seizing twice, coming back with missing collateral |
+| Dishonest pools | Inventing, inflating or hiding a debt, keeping the repayment, changing its code, recording a loan nobody took |
+| Unauthorized pools | One that isn't approved, one for another guard, an address that isn't a pool |
 | Signatures | Nobody can act for someone else. The company signs for an exact payment. A new company key needs both signatures |
-| Bad pools | One that keeps the debt open, one that charges more than it quoted, one that tries to reach another pool |
-| Loans | Several borrowers at once, limits that follow the price, failed repayment, double repayment, borrowing again |
+| Part payments | The debt goes down everywhere, tokens stay protected, no day is charged twice, the due date stays |
+| Loans | Several borrowers, two pools at once, failed repayment, double repayment, borrowing again |
 | Default | Too early, sold once only, a buyer who can't pay, a debt larger than the collateral |
-| Bad settings | A price of zero, lending more than the collateral is worth, loans due at once, amounts of zero or less |
-| Known limits | Four tests named `known_limit_...` show what Covenant does **not** prevent |
+| Real Blend | Loans, interest, failed seizures, a liquidation auction, and the same Blend pool without Covenant. See [BLEND.md](BLEND.md) |
+| Known limits | Tests named `known_limit_...` show what Covenant does **not** prevent |
+
+## What the test network run covers
+
+It makes new accounts, uploads all the contracts, deploys Blend's official contracts, and plays five scenes: with Covenant, without it, a borrower who stops paying, a real Blend pool, and a dishonest pool. The last run made 25 recorded transactions. Nine are refusals, sent on purpose so anyone can look them up.
 
 ## 3,000 random actions
 
-`random_actions_never_leave_a_loan_without_collateral` plays 12 games of 250 random actions: borrowing, repaying, seizing, freezing, defaulting, removing the pool, bringing it back and letting time pass. After every action it checks that:
+`random_actions_never_leave_a_loan_without_collateral` plays 12 games of 250 random actions: borrowing, repaying in parts or in full, seizing, freezing, defaulting, removing the pool, bringing it back and letting time pass. After every action it checks that:
 
-- the pool's totals match its loans,
+- the pool's totals match its loans, and the guard's own records match the pool's,
 - while any loan is open, the pool holds all recorded collateral and is still protected,
 - a company that takes tokens has paid exactly what was owed.
 
@@ -36,21 +46,16 @@ The seeds are fixed, so any failure can be replayed.
 
 ## Breaking the rules on purpose
 
-Passing tests prove little if they would pass anyway. We removed 20 safety rules from the contracts, one at a time, and ran the tests each time.
+Passing tests prove little if they would pass anyway. We removed safety rules from the guard, the pool and the Blend adapter, one at a time, and ran the tests each time.
 
-The first round caught 18. The two it missed:
+The tests noticed 30 of the 35 changes at first. Four of the five misses were signature checks: the contracts had them, but no test proved it. We added a test for each, and those four are now caught.
 
-| Rule removed | Why the tests missed it | Now |
-| --- | --- | --- |
-| Only the guard may release collateral from the pool | A real gap. The old test failed for a different reason, so it proved nothing | Added `a_stranger_cannot_release_collateral`, which catches it |
-| Compare the quoted debt with the company's cap before paying | Nothing gets through: the guard compares the amount again after paying, and undoes everything | Left as it is. The two checks overlap |
-
-The 18 caught at once were: seizing a pool, freezing a pool, charging over the cap, taking tokens while a debt remains, approving a non-pool, removing a pool with loans, leaving with loans open, leaving without notice, changing the key without the new key's signature, acting without the company's signature, lending with collateral missing, lending without the guard in control, lending when closed, releasing collateral during a loan, defaulting early, lending over the limit, losing track of collateral, and rounding interest down.
+The one still missed is the guard's cap on the debt a pool quotes. A second cap, on the amount really charged, stops the same thing, so removing only the first changes no result.
 
 ## What isn't covered
 
 - No independent audit and no formal proof.
-- The website has no automated tests of its own. We checked it by hand in a browser: every page at ten widths in both themes, the demo and loans on the live test network.
 - Approving a loan with a real browser wallet hasn't been tested. The one-click test wallet has.
-- The tests run against Stellar's local simulator. The test network run covers the main scenarios, not every test.
+- The website's tests cover its data, links and helpers. We checked its pages, the demo and live loans by hand in a browser.
+- A Blend liquidation, and a pool that keeps the repayment, are tested on a simulated ledger and not on the test network.
 - Nothing has been tested on Stellar's main network.

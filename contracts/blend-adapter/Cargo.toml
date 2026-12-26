@@ -1,0 +1,18 @@
+[package]
+name = "covenant-blend-adapter"
+description = "Lets a Covenant guard protect and settle loans in a Blend v2 pool"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+covenant-guard = { path = "../guard" }
+covenant-test-oracle = { path = "../test-oracle" }

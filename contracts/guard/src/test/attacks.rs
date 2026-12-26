@@ -1,72 +1,6 @@
 //! Attempts to break the rule, and limits we know about.
 use super::*;
-use soroban_sdk::{contract, contractimpl, testutils::Events as _};
-
-/// A pool that takes the repayment and then misbehaves.
-#[contract]
-struct BadPool;
-
-#[contractimpl]
-impl BadPool {
-    /// `charges` is what `repay` claims to have taken, `after` the debt it
-    /// reports once paid.
-    pub fn __constructor(env: Env, charges: i128, after: i128) {
-        let s = env.storage().instance();
-        s.set(&0u32, &(700 * ONE));
-        s.set(&1u32, &charges);
-        s.set(&2u32, &after);
-    }
-    pub fn outstanding(_env: Env) -> i128 {
-        0
-    }
-    pub fn debt(env: Env, _borrower: Address) -> i128 {
-        env.storage().instance().get(&0u32).unwrap()
-    }
-    pub fn repay(env: Env, _payer: Address, _borrower: Address) -> i128 {
-        let s = env.storage().instance();
-        let after: i128 = s.get(&2u32).unwrap();
-        s.set(&0u32, &after);
-        s.get(&1u32).unwrap()
-    }
-    pub fn release_to_guard(_env: Env, _borrower: Address, _amount: i128) {}
-}
-
-#[test]
-fn a_pool_that_keeps_the_debt_open_is_refused() {
-    let w = world(0);
-    let bad = w.env.register(BadPool, (700 * ONE, ONE));
-    w.guard.approve_pool(&bad);
-    refused!(
-        w.guard
-            .try_repay_and_seize(&bad, &w.borrower, &ONE, &(700 * ONE)),
-        Error::DebtNotCleared
-    );
-}
-
-#[test]
-fn a_pool_that_charges_more_than_it_quoted_is_refused() {
-    let w = world(0);
-    let bad = w.env.register(BadPool, (701 * ONE, 0i128));
-    w.guard.approve_pool(&bad);
-    refused!(
-        w.guard
-            .try_repay_and_seize(&bad, &w.borrower, &ONE, &(700 * ONE)),
-        Error::RepaymentTooHigh
-    );
-}
-
-#[test]
-fn a_bad_pool_cannot_touch_another_pools_collateral() {
-    let w = world(0);
-    let bad = w.env.register(BadPool, (0i128, 0i128));
-    w.guard.approve_pool(&bad);
-    // It holds no tokens itself, so there is nothing to take through it.
-    assert!(w
-        .guard
-        .try_repay_and_seize(&bad, &w.borrower, &ONE, &(700 * ONE))
-        .is_err());
-    assert_eq!(w.fund.balance(&w.pool.address), 1_000 * ONE);
-}
+use soroban_sdk::testutils::Events as _;
 
 #[test]
 fn collateral_cannot_be_seized_twice() {
@@ -130,17 +64,11 @@ fn the_issuer_signs_for_an_exact_payment() {
             args: (&w.issuer, &w.pool.address, paid).into_val(&w.env),
             sub_invokes: &[],
         };
-        let repay = MockAuthInvoke {
-            contract: &w.pool.address,
-            fn_name: "repay",
-            args: (&w.issuer, &w.borrower).into_val(&w.env),
-            sub_invokes: &[transfer],
-        };
         let all = MockAuthInvoke {
             contract: &w.guard.address,
             fn_name: "repay_and_seize",
             args: soroban_sdk::Vec::clone(&args),
-            sub_invokes: &[repay],
+            sub_invokes: &[transfer],
         };
         w.guard
             .mock_auths(&[MockAuth {
@@ -214,24 +142,27 @@ fn a_new_issuer_key_is_bound_by_the_same_rule() {
     assert_eq!(w.env.auths()[0].0, next);
 }
 
+/// A pool lends through one guard only, so another guard can't know its loans.
 #[test]
-fn a_pool_with_open_loans_cannot_be_approved_by_another_guard() {
+fn a_pool_of_another_guard_cannot_be_approved() {
     let w = world(0);
     let other = w.env.register(Guard, (&w.issuer, &w.fund.address, NOTICE));
     refused!(
-        GuardClient::new(&w.env, &other).try_approve_pool(&w.pool.address),
-        Error::LoansOutstanding
+        GuardClient::new(&w.env, &other).try_approve_pool(&w.pool.address, &MAX_RATE),
+        Error::WrongGuard
     );
 }
 
 #[test]
 fn there_is_a_limit_on_pools() {
     let w = world(0);
-    let add = || w.env.register(BadPool, (0i128, 0i128));
     for _ in 1..crate::MAX_POOLS {
-        w.guard.approve_pool(&add());
+        w.guard.approve_pool(&liars::bad_pool(&w), &MAX_RATE);
     }
-    refused!(w.guard.try_approve_pool(&add()), Error::TooManyPools);
+    refused!(
+        w.guard.try_approve_pool(&liars::bad_pool(&w), &MAX_RATE),
+        Error::TooManyPools
+    );
 }
 
 #[test]
@@ -259,10 +190,11 @@ fn a_seizure_is_announced() {
     let w = world(0);
     w.guard
         .repay_and_seize(&w.pool.address, &w.borrower, &ONE, &(700 * ONE));
+    // The guard says that the loan is closed, then that the tokens were seized.
     let events = w.env.events().all();
     assert_eq!(
         events.filter_by_contract(&w.guard.address).events().len(),
-        1
+        2
     );
     assert_eq!(events.filter_by_contract(&w.pool.address).events().len(), 1);
 }
@@ -307,4 +239,27 @@ fn known_limit_tokens_sent_directly_to_a_pool_are_stuck() {
         w.guard.try_seize(&w.pool.address, &(5 * ONE)),
         Error::CollateralPledged
     );
+}
+
+/// Settling skips the guard's own record, so only the guard may ask for it.
+/// Someone else is refused even if they sign the payment.
+#[test]
+fn a_stranger_cannot_settle_a_loan() {
+    let w = world(0);
+    let owed = w.pool.debt(&w.borrower);
+    let payment = MockAuthInvoke {
+        contract: &w.usd.address,
+        fn_name: "transfer",
+        args: (&w.issuer, &w.pool.address, owed).into_val(&w.env),
+        sub_invokes: &[],
+    };
+    assert!(w
+        .pool
+        .mock_auths(&[MockAuth {
+            address: &w.issuer,
+            invoke: &payment,
+        }])
+        .try_settle(&w.issuer, &w.borrower)
+        .is_err());
+    assert_eq!(w.pool.debt(&w.borrower), owed);
 }

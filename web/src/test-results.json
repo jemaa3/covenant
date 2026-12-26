@@ -1,0 +1,528 @@
+{
+ "date": "2026-12-26",
+ "areas": [
+  {
+   "area": "Loans and repayment",
+   "tests": [
+    {
+     "name": "a buyer who cannot pay gets nothing",
+     "passed": true
+    },
+    {
+     "name": "a buyer never gets more than the collateral",
+     "passed": true
+    },
+    {
+     "name": "a buyer clears an overdue loan",
+     "passed": true
+    },
+    {
+     "name": "a failed seizure moves no money",
+     "passed": true
+    },
+    {
+     "name": "a pool cannot be frozen",
+     "passed": true
+    },
+    {
+     "name": "a returning pool cannot lend with missing collateral",
+     "passed": true
+    },
+    {
+     "name": "bad amounts are rejected",
+     "passed": true
+    },
+    {
+     "name": "debt only changes once a day",
+     "passed": true
+    },
+    {
+     "name": "borrower repays and gets collateral back",
+     "passed": true
+    },
+    {
+     "name": "leaving needs notice and no open loans",
+     "passed": true
+    },
+    {
+     "name": "issuer pays interest too",
+     "passed": true
+    },
+    {
+     "name": "lender keeps collateral only after the due date",
+     "passed": true
+    },
+    {
+     "name": "a borrower can borrow again after closing a loan",
+     "passed": true
+    },
+    {
+     "name": "a borrower without the tokens gets no money",
+     "passed": true
+    },
+    {
+     "name": "a failed repayment changes nothing",
+     "passed": true
+    },
+    {
+     "name": "a loan cannot default twice or after repayment",
+     "passed": true
+    },
+    {
+     "name": "a loan larger than the pool fails cleanly",
+     "passed": true
+    },
+    {
+     "name": "a loan needs real amounts",
+     "passed": true
+    },
+    {
+     "name": "a loan that is due at once is rejected",
+     "passed": true
+    },
+    {
+     "name": "a price of zero is rejected",
+     "passed": true
+    },
+    {
+     "name": "an overdue loan can still be repaid",
+     "passed": true
+    },
+    {
+     "name": "collateral can only be withdrawn once",
+     "passed": true
+    },
+    {
+     "name": "freezing people does not trap the lender",
+     "passed": true
+    },
+    {
+     "name": "interest is rounded up in the lenders favour",
+     "passed": true
+    },
+    {
+     "name": "lending more than the collateral is worth is rejected",
+     "passed": true
+    },
+    {
+     "name": "lending nothing is rejected",
+     "passed": true
+    },
+    {
+     "name": "nobody can act for someone else",
+     "passed": true
+    },
+    {
+     "name": "someone else can repay but the borrower gets the tokens",
+     "passed": true
+    },
+    {
+     "name": "the lender can only withdraw money that is not lent",
+     "passed": true
+    },
+    {
+     "name": "loans are capped and single",
+     "passed": true
+    },
+    {
+     "name": "the limit follows the price",
+     "passed": true
+    },
+    {
+     "name": "no new loans while leaving or closed",
+     "passed": true
+    },
+    {
+     "name": "one borrower cannot be charged for another",
+     "passed": true
+    },
+    {
+     "name": "only a working pool can be approved",
+     "passed": true
+    },
+    {
+     "name": "only the issuer can use the guard",
+     "passed": true
+    },
+    {
+     "name": "ordinary wallets can still be seized and frozen",
+     "passed": true
+    },
+    {
+     "name": "partial seizure leaves the rest to the borrower",
+     "passed": true
+    },
+    {
+     "name": "removing a pool cannot be used to dodge the rule",
+     "passed": true
+    },
+    {
+     "name": "repaying first allows the seizure",
+     "passed": true
+    },
+    {
+     "name": "seizing pledged collateral is refused",
+     "passed": true
+    },
+    {
+     "name": "unknown pools are rejected",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "area": "Ways around the rule",
+   "tests": [
+    {
+     "name": "a pool of another guard cannot be approved",
+     "passed": true
+    },
+    {
+     "name": "a new issuer key is bound by the same rule",
+     "passed": true
+    },
+    {
+     "name": "a returning issuer cannot lend with missing collateral",
+     "passed": true
+    },
+    {
+     "name": "a stranger cannot release collateral",
+     "passed": true
+    },
+    {
+     "name": "a seizure is announced",
+     "passed": true
+    },
+    {
+     "name": "a stranger cannot settle a loan",
+     "passed": true
+    },
+    {
+     "name": "after a partial seizure the issuer does not pay twice",
+     "passed": true
+    },
+    {
+     "name": "an issuer who cannot pay gets nothing",
+     "passed": true
+    },
+    {
+     "name": "an exit is public before it happens",
+     "passed": true
+    },
+    {
+     "name": "changing the issuer needs both keys",
+     "passed": true
+    },
+    {
+     "name": "collateral cannot be seized twice",
+     "passed": true
+    },
+    {
+     "name": "known limit collateral claimed by the lender can be seized",
+     "passed": true
+    },
+    {
+     "name": "known limit tokens a buyer received can be seized",
+     "passed": true
+    },
+    {
+     "name": "known limit the issuer can mint without limit",
+     "passed": true
+    },
+    {
+     "name": "known limit tokens sent directly to a pool are stuck",
+     "passed": true
+    },
+    {
+     "name": "the issuer signs for an exact payment",
+     "passed": true
+    },
+    {
+     "name": "unknown pools and exits cannot be changed",
+     "passed": true
+    },
+    {
+     "name": "there is a limit on pools",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "area": "Dishonest pools",
+   "tests": [
+    {
+     "name": "a bad pool cannot touch another pool",
+     "passed": true
+    },
+    {
+     "name": "a borrower cannot record a loan without the pool",
+     "passed": true
+    },
+    {
+     "name": "a hidden debt is refused",
+     "passed": true
+    },
+    {
+     "name": "a loan cannot be recorded twice",
+     "passed": true
+    },
+    {
+     "name": "a pool cannot record a loan nobody took",
+     "passed": true
+    },
+    {
+     "name": "a pool that changes its code loses its rights but not its lenders",
+     "passed": true
+    },
+    {
+     "name": "a pool that charges more than the cap is refused",
+     "passed": true
+    },
+    {
+     "name": "a pool that claims more than it took is refused",
+     "passed": true
+    },
+    {
+     "name": "a pool that keeps the debt open is refused",
+     "passed": true
+    },
+    {
+     "name": "a record can only go down",
+     "passed": true
+    },
+    {
+     "name": "a stranger cannot change the records",
+     "passed": true
+    },
+    {
+     "name": "a repayment that misses the lender is refused",
+     "passed": true
+    },
+    {
+     "name": "an honest pool releases only the named borrowers tokens",
+     "passed": true
+    },
+    {
+     "name": "an inflated debt is refused",
+     "passed": true
+    },
+    {
+     "name": "an unapproved pool cannot record anything",
+     "passed": true
+    },
+    {
+     "name": "an invented debt is refused",
+     "passed": true
+    },
+    {
+     "name": "known limit a company and a dishonest pool can work together",
+     "passed": true
+    },
+    {
+     "name": "known limit a pool can give up its own loans",
+     "passed": true
+    },
+    {
+     "name": "the vault behind a pool is protected",
+     "passed": true
+    },
+    {
+     "name": "without a lie the same settlement works",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "area": "Part payments",
+   "tests": [
+    {
+     "name": "a part payment lowers the debt everywhere",
+     "passed": true
+    },
+    {
+     "name": "a part payment must cover the interest and leave some debt",
+     "passed": true
+    },
+    {
+     "name": "a partly repaid loan can still default",
+     "passed": true
+    },
+    {
+     "name": "a partly repaid loan is still protected",
+     "passed": true
+    },
+    {
+     "name": "interest is never charged twice for a day",
+     "passed": true
+    },
+    {
+     "name": "interest above the agreed rate blocks the seizure",
+     "passed": true
+    },
+    {
+     "name": "loans in two pools are settled separately",
+     "passed": true
+    },
+    {
+     "name": "part payments need the payers signature and money",
+     "passed": true
+    },
+    {
+     "name": "every way of closing a loan clears the record",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "area": "Random actions",
+   "tests": [
+    {
+     "name": "random actions never leave a loan without collateral",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "area": "Real Blend v2 contracts",
+   "tests": [
+    {
+     "name": "a blend pool that lends the tokens out is refused",
+     "passed": true
+    },
+    {
+     "name": "a loan through the adapter is a real blend loan",
+     "passed": true
+    },
+    {
+     "name": "a seizure that fails leaves blend untouched",
+     "passed": true
+    },
+    {
+     "name": "a part payment lowers the debt and the record",
+     "passed": true
+    },
+    {
+     "name": "a stranger cannot release tokens from blend",
+     "passed": true
+    },
+    {
+     "name": "known limit tokens supplied without the adapter cannot be settled",
+     "passed": true
+    },
+    {
+     "name": "blend decides how much can be borrowed",
+     "passed": true
+    },
+    {
+     "name": "blend can still liquidate and the rest can be settled",
+     "passed": true
+    },
+    {
+     "name": "no new loans once the issuer closes the adapter",
+     "passed": true
+    },
+    {
+     "name": "only the right people can use the adapter",
+     "passed": true
+    },
+    {
+     "name": "settling on blend needs the guard",
+     "passed": true
+    },
+    {
+     "name": "the borrower repays and gets everything back",
+     "passed": true
+    },
+    {
+     "name": "tokens in blend cannot be seized or frozen",
+     "passed": true
+    },
+    {
+     "name": "the issuer repays blend and gets the tokens",
+     "passed": true
+    },
+    {
+     "name": "without covenant the issuer empties the blend pool",
+     "passed": true
+    },
+    {
+     "name": "two borrowers have separate positions",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "area": "Website",
+   "tests": [
+    {
+     "name": "every link to a page leads to a page that exists",
+     "passed": true
+    },
+    {
+     "name": "every page has a place in the document",
+     "passed": true
+    },
+    {
+     "name": "links to our own files on GitHub point at files that exist",
+     "passed": true
+    },
+    {
+     "name": "links that open a new tab do it safely",
+     "passed": true
+    },
+    {
+     "name": "nothing is left unfinished on a page",
+     "passed": true
+    },
+    {
+     "name": "an account counts as locked only when no key has any weight",
+     "passed": true
+    },
+    {
+     "name": "errors are explained in plain words",
+     "passed": true
+    },
+    {
+     "name": "money and addresses are shown in a readable form",
+     "passed": true
+    },
+    {
+     "name": "hashes survive a round trip through bytes",
+     "passed": true
+    },
+    {
+     "name": "a wallet's history is described in plain words",
+     "passed": true
+    },
+    {
+     "name": "the recorded code hashes match the compiled contracts",
+     "passed": true
+    },
+    {
+     "name": "the Blend contracts are the official ones, unchanged",
+     "passed": true
+    },
+    {
+     "name": "every recorded transaction has a real-looking hash, once",
+     "passed": true
+    },
+    {
+     "name": "every refusal has a reason, and moved nothing",
+     "passed": true
+    },
+    {
+     "name": "every demo step points at a recorded transaction",
+     "passed": true
+    },
+    {
+     "name": "a step that says it was refused really was, and no other",
+     "passed": true
+    },
+    {
+     "name": "no tokens appear or vanish between demo steps",
+     "passed": true
+    }
+   ]
+  }
+ ]
+}

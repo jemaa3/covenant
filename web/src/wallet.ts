@@ -1,3 +1,4 @@
+import { showActivity } from "./activity.ts";
 import { button, element, explain, explorerLink, link } from "./dom.ts";
 import { ensureFunded } from "./network.ts";
 import { connectOwnWallet, disconnect, makeTestWallet, onWallet, wallet } from "./session.ts";
@@ -81,7 +82,9 @@ export function show(page: HTMLElement) {
       explorerLink("See it on the explorer", `account/${w.address}`),
     );
     card.append(element("h2", w.kind === "test" ? "Your test wallet" : "Your wallet"), address, balances, actions, more);
-    return [card];
+    const history = element("ol", "", "log");
+    void showActivity(w.address, history);
+    return [card, element("h2", "Your transactions", "after-card"), history];
   }
 
   async function showBalances(address: string, list: HTMLElement) {

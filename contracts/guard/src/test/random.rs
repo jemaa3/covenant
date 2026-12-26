@@ -39,7 +39,7 @@ fn play(seed: u64, actions: u32) -> u32 {
         let tokens = (dice.roll(1_000) as i128 + 1) * ONE;
         let owed = w.pool.debt(who);
         let cash = w.usd.balance(pool);
-        let action = dice.roll(14);
+        let action = dice.roll(16);
         let ok = match action {
             0..=2 => w
                 .pool
@@ -63,8 +63,12 @@ fn play(seed: u64, actions: u32) -> u32 {
             8 => w.guard.try_seize(pool, &tokens).is_ok(),
             9 => w.guard.try_set_frozen(pool, &true).is_ok(),
             10 => w.guard.try_close_pool(pool).is_ok() && w.guard.try_remove_pool(pool).is_ok(),
-            11 => w.guard.try_approve_pool(pool).is_ok(),
+            11 => w.guard.try_approve_pool(pool, &MAX_RATE).is_ok(),
             12 => w.guard.try_seize(who, &tokens).is_ok(),
+            13 | 14 => {
+                let part = tokens.min(owed - 1);
+                w.pool.try_repay_part(who, who, &part).is_ok()
+            }
             _ => {
                 wait(&w, dice.roll(TERM));
                 true
@@ -81,6 +85,12 @@ fn play(seed: u64, actions: u32) -> u32 {
         }
         assert_eq!(w.pool.outstanding(), lent, "seed {seed} step {step}");
         assert_eq!(w.pool.pledged(), pledged, "seed {seed} step {step}");
+        // The guard's own records agree with the pool's, loan by loan.
+        for b in &borrowers {
+            let recorded = w.guard.loan(pool, b).map_or(0, |l| l.principal);
+            let real = w.pool.loan(b).map_or(0, |l| l.principal);
+            assert_eq!(recorded, real, "seed {seed} step {step} action {action}");
+        }
         // The promise: while any loan is open, the pool holds all collateral
         // and stays protected.
         if lent > 0 {

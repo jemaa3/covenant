@@ -8,6 +8,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
+    "test": "node --test tests/",
+    "test:report": "node scripts/test-report.ts",
     "testnet": "node scripts/testnet.ts"
   },
   "dependencies": {

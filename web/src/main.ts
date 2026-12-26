@@ -1,6 +1,7 @@
 import "./duel.ts";
 import { byId } from "./dom.ts";
 import "./record.ts";
+import "./scenes.ts";
 import "./style.css";
 
 // --- Light and dark ------------------------------------------------------------------

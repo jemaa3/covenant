@@ -28,6 +28,7 @@ import {
   classic,
   classicBalance,
   classicRefused,
+  contractKeys,
   fromHex,
   fundFromFaucet,
   read,
@@ -44,9 +45,12 @@ const MAX_REPAYMENT = LOAN + 1;
 /** One loan's worth of cash for each of the lender's two loans. */
 const LENDER_CASH = 2 * LOAN;
 const COMPANY_CASH = 1_000;
-const NOTICE_SECS = 7 * 86_400;
+export const NOTICE_SECS = 7 * 86_400;
+/** The most yearly interest the company agrees to pay, in basis points: 20%. */
+const MAX_INTEREST = nativeToScVal(2_000, { type: "u32" });
 const MONTH_SECS = 30 * 86_400;
 
+/** The company can freeze and take back its token. */
 export const flags = (AuthRevocableFlag | AuthClawbackEnabledFlag) as typeof AuthRevocableFlag;
 
 /** A token under Covenant, and a pool that lends against it. */
@@ -182,7 +186,7 @@ export async function openMarket(keys: MarketKeys, termSecs: number, progress: P
     classic([oldKey], [
       Operation.setOptions({ masterWeight: 0, lowThreshold: 1, medThreshold: 1, highThreshold: 1 }),
     ]).then((r) => (progress(4), r)),
-    call(company, guardId, "approve_pool", address(poolId)),
+    call(company, guardId, "approve_pool", address(poolId), MAX_INTEREST),
     call(lender, poolId, "fund", amount(LOAN)),
   ]);
 
@@ -197,7 +201,7 @@ export async function openMarket(keys: MarketKeys, termSecs: number, progress: P
   };
 }
 
-async function deploy(from: Keypair, wasmHash: string, constructorArgs: xdr.ScVal[]) {
+export async function deploy(from: Keypair, wasmHash: string, constructorArgs: xdr.ScVal[]) {
   const r = await soroban(
     from,
     Operation.createCustomContract({
@@ -242,7 +246,7 @@ export function borrow(d: Loan, dollars = LOAN): Promise<Receipt> {
 }
 
 export function trySeize(d: Market): Promise<Refusal> {
-  return callRefused(d.company, d.guardId, wasm.guard, "seize", address(d.poolId), amount(COLLATERAL));
+  return callRefused(d.company, d.guardId, contractKeys(d.guardId, wasm.guard), "seize", address(d.poolId), amount(COLLATERAL));
 }
 
 /**

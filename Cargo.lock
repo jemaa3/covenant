@@ -326,15 +326,46 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "773648b94d0e5d620f64f280777445740e61fe701025087ec8b57f45c791888b"
 
 [[package]]
+name = "covenant-bad-pool"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "covenant-blend-account"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "covenant-blend-adapter"
+version = "0.1.0"
+dependencies = [
+ "covenant-guard",
+ "covenant-test-oracle",
+ "soroban-sdk",
+]
+
+[[package]]
 name = "covenant-guard"
 version = "0.1.0"
 dependencies = [
+ "covenant-bad-pool",
  "covenant-pool",
  "soroban-sdk",
 ]
 
 [[package]]
 name = "covenant-pool"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "covenant-test-oracle"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",

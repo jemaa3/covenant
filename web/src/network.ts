@@ -182,12 +182,13 @@ export function call(signer: Signer, contract: string, fn: string, ...args: xdr.
  *
  * Wallets normally stop at the simulation, so a refusal leaves no trace. Here
  * the resources are filled in by hand and the call is sent anyway, giving
- * anyone a failed transaction to look at.
+ * anyone a failed transaction to look at. `reads` lists what the call looks at
+ * before it's refused.
  */
 export async function callRefused(
   signer: Keypair,
   contract: string,
-  wasmHash: string,
+  reads: xdr.LedgerKey[],
   fn: string,
   ...args: xdr.ScVal[]
 ): Promise<Refusal> {
@@ -210,11 +211,8 @@ export async function callRefused(
   if (!rpc.Api.isSimulationError(simulated)) throw new Error(`Expected ${fn} to be refused, but it would work`);
   const reason = /Error\(\w+, #?\w+\)/.exec(simulated.error)?.[0] ?? simulated.error;
 
-  const code = xdr.LedgerKey.contractCode(
-    new xdr.LedgerKeyContractCode({ hash: new xdr.Hash(fromHex(wasmHash)) }),
-  );
   const resources = new SorobanDataBuilder()
-    .setReadOnly([new Contract(contract).getFootprint(), code])
+    .setReadOnly(reads)
     .setResources(REFUSED_CPU, REFUSED_READ_BYTES, 0)
     .setResourceFee(REFUSED_FEE)
     .build();
@@ -222,6 +220,22 @@ export async function callRefused(
   if (r.ok) throw new Error(`Expected ${fn} to be refused, but it worked (${r.hash})`);
   return { hash: r.hash, reason };
 }
+
+/** What the network loads to run a contract: its instance and its code. */
+export const contractKeys = (contract: string, wasmHash: string): xdr.LedgerKey[] => [
+  new Contract(contract).getFootprint(),
+  xdr.LedgerKey.contractCode(new xdr.LedgerKeyContractCode({ hash: new xdr.Hash(fromHex(wasmHash)) })),
+];
+
+/** One entry in a contract's lasting storage. */
+export const storageKey = (contract: string, key: xdr.ScVal): xdr.LedgerKey =>
+  xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(contract).toScAddress(),
+      key,
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
 
 /** Reads a contract without sending a transaction. */
 export async function read<T>(anyAccount: Signer, contract: string, fn: string, ...args: xdr.ScVal[]): Promise<T> {

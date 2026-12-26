@@ -6,15 +6,35 @@
 
 <h2>Who you still have to trust</h2>
 <ul>
-  <li><b>The pool's code.</b> The guard believes the debt a pool reports. A bad pool could overcharge up to the cap the company sets, or block a seizure. It could also stop the company from leaving, by always reporting an open loan.</li>
+  <li><b>The pool's code.</b> The guard checks a pool's claims against its own records, but it can't check everything. Approved code can close its own loans early, which ends their protection. A company and a dishonest pool working together could use that. Read a pool's code before you lend through it.</li>
   <li><b>The company, outside the pool.</b> It can still create tokens, which can lower their value. It can freeze or take tokens in ordinary wallets, including ones a lender chose to claim from an overdue loan.</li>
   <li><b>The company's old key.</b> A contract can't see whether it's locked. An active key can't touch a pool's tokens, but it can act on ordinary wallets. <a href="#/check">Token check</a> shows whether it's locked.</li>
   <li><b>Whoever issues the dollars.</b> The company behind the money being lent may be able to freeze it or take it back too. Covenant only protects the collateral.</li>
 </ul>
 
+<h2>What a dishonest pool can't do</h2>
+<p>The guard writes down every loan itself, and the borrower signs for it. So a pool can't:</p>
+<ul>
+  <li>charge the company for a loan nobody took, or for more than the loan plus the agreed interest,</li>
+  <li>hide a debt, so the company can take the tokens for free,</li>
+  <li>keep the repayment, because the guard checks that the lender's balance went up,</li>
+  <li>swap its code after approval and go on lending,</li>
+  <li>touch another pool.</li>
+</ul>
+<p>It can still refuse to cooperate. That blocks a seizure, and the company can't leave Covenant while the pool's loans are open.</p>
+
+<h2>Limits on Blend</h2>
+<ul>
+  <li><b>Use the adapter.</b> Tokens put in Blend without it are protected, but the company has no way to settle for them.</li>
+  <li><b>During a Blend auction</b> the company has to wait. Blend allows no other change to that loan.</li>
+  <li><b>After a liquidation</b> the buyer's tokens are protected while they stay in Blend. In an ordinary wallet they aren't.</li>
+  <li><b>Fast-growing interest.</b> The company sets the highest yearly interest it will pay. If Blend charges more, it can't settle until the borrower repays. The lender stays protected.</li>
+  <li><b>The people behind the pool.</b> You trust the Blend pool's admin and its price feed, as in any Blend pool.</li>
+</ul>
+
 <h2>What the demo pool leaves out</h2>
 <ul>
-  <li>There's one lender, one loan per borrower, and loans are repaid in full only.</li>
+  <li>There's one lender, and one loan per borrower.</li>
   <li>The token's price is fixed. There's no price feed, so a falling price doesn't trigger a sale.</li>
   <li>Tokens sent straight to a pool, without a loan, are stuck while the pool is protected.</li>
   <li>Selling an overdue loan depends on a buyer turning up.</li>

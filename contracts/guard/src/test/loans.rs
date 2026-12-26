@@ -13,7 +13,7 @@ fn open_pool(w: &World, terms: Terms) -> PoolClient<'static> {
             terms,
         ),
     );
-    w.guard.approve_pool(&id);
+    w.guard.approve_pool(&id, &MAX_RATE);
     let pool = PoolClient::new(&w.env, &id);
     pool.fund(&(1_000 * ONE));
     pool

@@ -1,19 +1,53 @@
-# Project audit, 25 December 2026
+# Project audit
 
-We reviewed our own code before upgrading it. This is **not** an independent security audit. It covers commit `0c5d425`.
+Our own review of our own code. This is **not** an independent security audit. There were two rounds: 25 December 2026 (commit `0c5d425`) and 26 December 2026 (commit `339cb36`).
 
 ## What was real and what was simulated
 
 | Part | Finding |
 | --- | --- |
-| Guard and pool contracts | Real, deployed on Stellar's test network |
-| Home page demo | Replays a real recorded run by default. "Run it live" makes new transactions |
+| Guard, pool and Blend adapter | Real, deployed on Stellar's test network |
+| Blend | The official compiled contracts, unchanged. The pool, its tokens and its prices are ours |
+| Home page demo | Replays a real recorded run. "Run it live" makes new transactions for the first scene |
 | Lending, Wallet, Token check, Proof | Real network calls from the visitor's browser |
 | Backend | There isn't one. The site has no server, database or stored secrets |
 | Tokens, dollars, buyers | Test assets. The buyer in Lending is a test account that we control |
-| Token price | Fixed in the pool. There is no price feed |
 
-## Findings
+## Second round: 26 December 2026
+
+### State before the changes
+
+| State | What |
+| --- | --- |
+| Working | Guard, pool, demo, live loans, Token check, Proof |
+| Weak | The guard believed any debt a pool reported |
+| Weak | A pool could change its code after it was approved |
+| Weak | A broken or hostile pool could stop the company from leaving, by always reporting an open loan |
+| Missing | Part payments, any support for Blend, automated tests for the website |
+| Missing | Default and dishonest-pool scenes in the demo, test results on the Proof page |
+
+### Findings
+
+| # | Severity | Finding | Outcome |
+| --- | --- | --- | --- |
+| 8 | **High** | An approved pool could report no debt, and let the company take the tokens for free | Fixed |
+| 9 | **High** | An approved pool could report a false or bigger debt, up to the company's cap | Fixed |
+| 10 | **High** | A pool could keep the repayment instead of passing it to the lender | Fixed |
+| 11 | Medium | A pool's code could change after the company had reviewed it | Fixed |
+| 12 | Medium | Leaving Covenant depended on what each pool said about its loans | Fixed |
+| 13 | Medium | An approved pool can close its own loans early | **Not fixed.** Documented and tested |
+
+**How 8 to 12 were fixed.** The guard now keeps its own record of every loan.
+
+- A pool reports a loan when it opens. The borrower has to sign, so nobody can be given a debt they didn't take.
+- When the company settles, the debt must be at least the recorded amount, and at most that plus the interest the company agreed to when it approved the pool.
+- The guard measures the lender's balance before and after the payment, instead of believing the pool.
+- It remembers the hash of the code each pool ran when it was approved. If that changes, the pool can't open or close loans, and its tokens stay protected.
+- Leaving and removing a pool use the guard's own count of open loans.
+
+**Why 13 remains.** Some code has to be able to say that a loan was repaid, and that code is the pool. So a dishonest pool and the company, working together, can still release that pool's tokens. Two tests show it: `known_limit_a_pool_can_give_up_its_own_loans` and `known_limit_a_company_and_a_dishonest_pool_can_work_together`. Lenders have to read a pool's code. The guard's `pool` function shows the hash of the approved code, so they can check that it's the code they read.
+
+## First round: 25 December 2026
 
 | # | Severity | Finding | Outcome |
 | --- | --- | --- | --- |
@@ -40,9 +74,7 @@ Leaving Covenant and coming back had the same effect.
 
 ### 2. Approving a wrong address blocked the exit
 
-`finish_exit` and `remove_pool` ask every approved pool how much it has lent. An ordinary wallet can't answer, so one typing mistake would have trapped the company, and made that wallet impossible to seize from.
-
-**Fix.** `approve_pool` asks the same question first, and refuses an address that can't answer or already has loans.
+An ordinary wallet can't answer the guard's questions, so one typing mistake would have trapped the company. **Fix.** `approve_pool` asks the address which guard it reports to, and refuses it unless the answer is this one.
 
 ### 3. No way to change the working key
 
@@ -52,13 +84,11 @@ Leaving Covenant and coming back had the same effect.
 
 | Topic | Why we didn't change it |
 | --- | --- |
-| Partial repayment | A seizure must repay everything anyway, so it wouldn't make lenders safer. It would add interest accounting to the code that matters most. Refused by design |
-| Several loans per borrower | One loan per borrower keeps each debt tied to its own collateral. Many borrowers can use a pool at once, and that is tested |
-| Double repayment, double seizure | Already refused. Now covered by tests |
-| A malicious pool | The guard has to believe the debt a pool reports. The cap, the company's signature and the new check in finding 4 limit the harm, but don't remove it |
+| Several loans per borrower in one pool | One loan per borrower keeps each debt tied to its own collateral. Many borrowers can use a pool at once, and one person can borrow from several pools |
+| Double repayment, double seizure | Already refused, and covered by tests |
 | Upgrade function | There is none, on purpose. Nobody can change the rule after lenders rely on it |
 | Emergency override | Would be a way around the rule, so there is none |
-| Blend | Not possible with a direct connection. See [BLEND.md](BLEND.md) |
+| Pools that can be upgraded | They stop working with the guard when their code changes. Use pools without an upgrade function |
 
 ## Known limits
 

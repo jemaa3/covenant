@@ -349,7 +349,7 @@ h1 {
   margin-top: 22px;
 }
 
-#hint {
+.hint {
   max-width: 34em;
   font-size: 19px;
   font-weight: 650;
@@ -419,7 +419,7 @@ progress {
 /* Where you are in the demo. Joins the three steps with a line. */
 .track {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(var(--steps, 3), minmax(0, 1fr));
   gap: 6px;
   margin: 14px 0 0;
   padding: 0;
@@ -441,6 +441,10 @@ progress {
   background-image: linear-gradient(var(--accent) 0 0);
   color: var(--blue);
   font-weight: 700;
+}
+
+#scenes {
+  margin: 0 0 28px;
 }
 
 .lanes {
@@ -613,6 +617,11 @@ progress {
   margin: 28px 0 0;
   padding: 0;
   list-style: none;
+}
+
+/* Four cards share one row, instead of leaving one alone. */
+.steps:has(li:nth-child(4)) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
 }
 
 .steps li {
@@ -865,6 +874,10 @@ main {
   font-family: ui-monospace, Consolas, monospace;
   font-size: 15px;
   overflow-wrap: anywhere;
+}
+
+.after-card {
+  margin-top: 48px;
 }
 
 .plain-list {
@@ -1253,6 +1266,32 @@ input[type="text"] {
   margin-top: 24px;
 }
 
+.tests {
+  columns: 2 24em;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 16px;
+}
+
+.tests li {
+  break-inside: avoid;
+  padding: 3px 0 3px 26px;
+}
+
+.tests li::before {
+  content: "✓";
+  float: left;
+  margin-left: -26px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.tests .failed::before {
+  content: "✕";
+  color: var(--bad);
+}
+
 /* Judges */
 
 .split {
@@ -1545,7 +1584,7 @@ footer nav a {
     background: var(--bg);
   }
 
-  #hint {
+  .hint {
     min-height: 4.2em;
     font-size: 16px;
   }
@@ -1592,6 +1631,39 @@ footer nav a {
   .verdict {
     min-height: 5em;
     font-size: 16px;
+  }
+}
+
+/* One lane has the whole width, so its rows stay on one line. */
+@media (max-width: 700px) {
+  #scene-other .box {
+    min-height: 0;
+  }
+
+  #scene-other .holder {
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-height: 64px;
+    padding-block: 8px;
+  }
+
+  #scene-other .cash {
+    grid-column: 2;
+    min-height: 0;
+    text-align: right;
+  }
+
+  #scene-other .tokens {
+    grid-column: 1 / -1;
+  }
+
+  #scene-other .verdict {
+    min-height: 4em;
+  }
+
+  #scene-other .track li {
+    overflow: hidden;
+    font-size: 13px;
+    text-overflow: ellipsis;
   }
 }
 

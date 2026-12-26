@@ -3,6 +3,7 @@ import { EXPLORER, button, element, link, short } from "./dom.ts";
 import lastRun from "./last-run.json";
 import { contractFacts, getJson, isLocked, type Account } from "./ledger.ts";
 import { patient } from "./network.ts";
+import tests from "./test-results.json";
 import wasm from "./wasm-hashes.json";
 
 const HORIZON = "https://horizon-testnet.stellar.org";
@@ -16,7 +17,13 @@ const HISTORY = lastRun.history as Entry[];
 const ERRORS: Record<number, string> = {
   1: "These tokens protect a loan.",
   7: "The pool is still open, so its protection can't be removed.",
+  16: "Covenant has no record of this loan.",
+  17: "The pool claims more than the loan and the agreed interest.",
+  18: "The pool claims less than Covenant's own record.",
 };
+
+/** The official Blend v2 pool code, as published in blend-contract-sdk 2.25.0. */
+const BLEND_POOL = "a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e";
 
 interface Claim {
   /** Where the page shows the answer. */
@@ -36,6 +43,18 @@ const CONTRACTS: { name: string; claim: string; id: string; path?: string; holds
     claim: "Runs the code in our repository",
     id: c.pool,
     holds: async () => (await contractFacts(RPC, c.pool))?.codeHash === wasm.pool,
+  },
+  {
+    name: "Blend pool",
+    claim: "Runs Blend's official v2 code, unchanged",
+    id: c.blend,
+    holds: async () => (await contractFacts(RPC, c.blend))?.codeHash === BLEND_POOL,
+  },
+  {
+    name: "Blend adapter",
+    claim: "Runs the code in our repository",
+    id: c.adapter,
+    holds: async () => (await contractFacts(RPC, c.adapter))?.codeHash === wasm.blend_adapter,
   },
   {
     name: "Token",
@@ -109,6 +128,40 @@ function row(e: Entry, claims: Claim[]) {
     fact(facts, "Events, in order", list).className = "full";
   } else if (!e.ok) fact(facts, "Events", "None, because nothing happened.");
   box.append(top, facts);
+  return box;
+}
+
+function staged() {
+  const list = element("ul", "", "rows");
+  const add = (name: string, text: string) => {
+    const li = element("li");
+    li.append(element("b", name), element("span", text));
+    list.append(li);
+  };
+  add("Real", "The contracts, the transactions, the refusals and Stellar's own clawback. The Blend contracts are the official compiled ones.");
+  add("Staged", "The company, lenders, borrowers and buyer are test accounts that we control. The tokens and dollars are worthless.");
+  add("Staged", "Prices. Our own pool uses a fixed price. In the Blend pool, a price feed we set by hand says $1.");
+  add("Replayed", "The demo shows a saved run, unless you press Run it live. Each step links to its transaction.");
+  add("Tests only", "A pool that keeps the lender's money, and a Blend liquidation. Both run against the real code on a simulated ledger, not on the test network.");
+  return list;
+}
+
+/** The latest saved test run, grouped by what was tested. */
+function testResults() {
+  const all = tests.areas.flatMap((a) => a.tests);
+  const passed = all.filter((t) => t.passed).length;
+  const box = element("div");
+  const line = element("p", `${passed} of ${all.length} passed on ${new Date(`${tests.date}T12:00`).toLocaleDateString("en-GB", { dateStyle: "long" })}. They're saved results, so run them yourself to be sure. `);
+  line.append(link("They also run on GitHub after every change", "https://github.com/jemaa3/covenant/actions"), ".");
+  box.append(line);
+  tests.areas.forEach(({ area, tests: list }) => {
+    const group = element("details");
+    const ok = list.filter((t) => t.passed).length;
+    const names = element("ul", "", "tests");
+    names.append(...list.map((t) => element("li", t.name, t.passed ? "" : "failed")));
+    group.append(element("summary", `${area}: ${ok} of ${list.length} passed`), names);
+    box.append(group);
+  });
   return box;
 }
 
@@ -213,7 +266,7 @@ export function show(page: HTMLElement) {
   const deeper = element("section");
   deeper.append(
     element("h2", "Repeat it yourself"),
-    element("p", "This makes new accounts, deploys both contracts, plays every scenario and checks each balance. It needs Node.js 24 and takes one to four minutes."),
+    element("p", "This makes new accounts, deploys Covenant and a real Blend pool, plays every scenario and checks each balance. It needs Node.js 24 and takes about five minutes."),
     Object.assign(element("pre", "", "card"), { tabIndex: 0, textContent: "git clone https://github.com/jemaa3/covenant.git\ncd covenant/web\nnpm install\nnpm run testnet" }),
   );
   const top = element("div", "", "proof-top");
@@ -231,6 +284,10 @@ export function show(page: HTMLElement) {
     filters,
     records,
     honest,
+    element("h2", "Automated tests"),
+    testResults(),
+    element("h2", "What's real, and what's staged"),
+    staged(),
     deeper,
   );
   void run();

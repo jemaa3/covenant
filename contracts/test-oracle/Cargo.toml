@@ -1,0 +1,13 @@
+[package]
+name = "covenant-test-oracle"
+description = "Prices set by hand, for the tests and the test network. Not a real price feed"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }

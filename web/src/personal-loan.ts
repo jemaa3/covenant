@@ -4,7 +4,7 @@
  */
 import { Asset, Keypair, Operation } from "@stellar/stellar-sdk";
 import { COLLATERAL, LOAN, borrow, buyDefaulted, flags, openMarket, repayAndSeize, trySeize, type Market, type Progress } from "./demo.ts";
-import { address, call, classic, ensureFunded, fundFromFaucet, read, type Receipt, type Signer } from "./network.ts";
+import { address, amount, call, classic, ensureFunded, fundFromFaucet, read, type Receipt, type Signer } from "./network.ts";
 
 /** Real loans last months. This one is due almost at once, so nobody waits. */
 export const TERM_SECS = 45;
@@ -85,6 +85,10 @@ export const takeLoan = (d: PersonalLoan, dollars: number) => borrow(d, dollars)
 
 export const repay = (d: PersonalLoan): Promise<Receipt> =>
   call(d.borrower, d.poolId, "repay", address(d.borrower.publicKey()), address(d.borrower.publicKey()));
+
+/** Pays some of the loan. The tokens stay locked until all of it is paid. */
+export const repayPart = (d: PersonalLoan, dollars: number): Promise<Receipt> =>
+  call(d.borrower, d.poolId, "repay_part", address(d.borrower.publicKey()), address(d.borrower.publicKey()), amount(dollars));
 
 /** Works once nothing is owed. */
 export const collectTokens = (d: PersonalLoan): Promise<Receipt> =>

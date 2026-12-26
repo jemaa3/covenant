@@ -1,40 +1,70 @@
 # Covenant and Blend
 
-**Covenant does not work with Blend today.** This page explains why, and what it would take. It is based on reading the [Blend v2 pool contract](https://github.com/blend-capital/blend-contracts-v2/blob/main/pool/src/contract.rs). Nothing here has been built.
+**Covenant works with Blend v2 through a small adapter.** Blend's contracts are not changed. We tested it against the official compiled Blend contracts, in 16 local tests and on Stellar's test network.
 
-## Why it can't be plugged in directly
+It hasn't run on Stellar's main network or with a pool that anyone else operates.
 
-The guard needs four functions from a pool: `outstanding`, `debt`, `repay` and `release_to_guard`. It must also be able to repay and collect collateral without the borrower's help.
+## Why an adapter is needed
 
-| The guard needs | What Blend v2 does |
+To settle a loan, Covenant's guard must repay it and collect the tokens without the borrower's help. Blend's `submit` only changes a position when its owner signs. A guard can't sign for a borrower, so a Blend pool can't be approved directly.
+
+The adapter solves this by giving each borrower an account contract that owns their Blend position.
+
+```
+                     ┌──────────────┐     ┌─────────────────┐     ┌───────────┐
+borrower ──────────▶ │ blend-adapter│ ──▶ │ blend-account   │ ──▶ │ Blend pool│
+                     │              │     │ one per borrower│     │ unchanged │
+company ──▶ guard ─▶ └──────────────┘     └─────────────────┘     └───────────┘
+```
+
+| Contract | Job |
 | --- | --- |
-| To repay someone else's loan | `submit` needs a signature from `from`, the borrower whose position changes, as well as from whoever pays |
-| To release that borrower's collateral | The same signature |
-| One borrower's debt in one number | `get_positions` returns shares per asset, and a borrower can owe several assets at once |
-| The total still lent against this token | Not available, because collateral isn't tied to one loan |
+| [`blend-account`](../contracts/blend-account/src/lib.rs) | Owns one borrower's position in Blend. Takes orders from the adapter only |
+| [`blend-adapter`](../contracts/blend-adapter/src/lib.rs) | Speaks the guard's language on one side and Blend's on the other. Approved as the "pool", with Blend named as its vault |
 
-So approving a Blend pool would make its tokens impossible to seize, with no way to settle. The guard refuses this: `approve_pool` calls `outstanding`, which Blend doesn't have.
+Because Blend is named as the vault, the guard refuses to seize from or freeze the Blend pool itself.
 
-## A design that could work
+## What happens when the company takes the tokens
 
-A small **adapter contract** could own the Blend position on the borrower's behalf.
+All in one transaction:
 
-```
-borrower ──▶ adapter (one per borrower) ──▶ Blend pool
-                 ▲
-guard ── repay and release ──┘
-```
+1. The company calls `repay_and_seize` on the guard.
+2. The guard compares the debt with its own record, then asks the adapter to settle.
+3. The borrower's account repays Blend with the company's money. Any change goes back to the company.
+4. The guard checks that the Blend pool's balance went up by the full repayment, and that nothing is owed.
+5. The account withdraws the tokens from Blend to the adapter, and the guard claws them back.
 
-1. The borrower deposits through the adapter, so the adapter is `from` in Blend and can sign for itself.
-2. The adapter allows two callers: the borrower, for normal use, and the guard, only to repay in full and release collateral.
-3. In one transaction the company pays the adapter, the adapter repays Blend and withdraws the tokens, and the guard takes them.
+If any step fails, none of them happen.
 
-## What would have to be solved first
+## Setting it up
 
-- **Tokens deposited without the adapter.** The guard would protect every token in the Blend pool, including ones it can't settle. The company would have to accept that, or the guard would need a separate rule for them.
-- **Guard changes.** Today the address that holds tokens and the address that reports debt are the same. They would have to be separated.
-- **Liquidations.** Blend can auction the collateral of an unhealthy position. The buyer receives tokens that the company can then seize, like any wallet.
-- **Shortages.** If nearly all of a token were borrowed from the pool, it couldn't be withdrawn. The token would have to be collateral only.
-- **Prices.** Blend reads its price source, so the token needs one that Blend accepts.
+1. In the Blend pool, give the token a liability factor (`l_factor`) of 0. Blend then never lends it out, so it's always there. The adapter refuses to lend otherwise.
+2. Upload `covenant_blend_account.wasm`.
+3. Deploy `covenant_blend_adapter.wasm` with the guard, the Blend pool, the token, the money and the hash from step 2.
+4. The company calls `approve_pool` with the adapter's address and the highest yearly interest it agrees to pay.
 
-We chose to describe this instead of shipping half of it.
+[`web/scripts/blend.ts`](../web/scripts/blend.ts) does all of this on the test network, including deploying Blend.
+
+## What we tested
+
+| Test | Result |
+| --- | --- |
+| Borrowing through the adapter makes a real Blend position | Passed |
+| Seizing from or freezing the Blend pool | Refused |
+| Repaying Blend with 30 days' interest and taking the tokens | Passed |
+| A seizure that fails half way | Nothing changed in Blend |
+| Part payment, full repayment, withdrawal, borrowing again | Passed |
+| A Blend liquidation auction, then settling what's left | Passed |
+| The same Blend pool without Covenant | The company emptied it, and the debt stayed |
+
+On the test network, the company tried to empty the Blend pool and was refused, then repaid it and got the tokens. The links are in the [README](../README.md#see-it-on-the-ledger).
+
+## Known limits
+
+- **Tokens deposited without the adapter** are protected too, but the company can't settle for them. A test named `known_limit_...` shows it.
+- **During a Blend auction**, Blend allows no other change to that position, so the company has to wait.
+- **After a liquidation**, anyone can call `sync` to bring the guard's record in line. Until then a settlement is refused. The buyer's tokens are protected while they stay in Blend, but not in an ordinary wallet.
+- **Interest above the agreed limit** stops the company from settling until the borrower repays. The lenders stay protected.
+- **One currency per adapter.** An adapter handles one token and one kind of money.
+- **You still trust** the Blend pool's admin and its price feed, as in any Blend pool.
+- **In our tests**, the price feed is a stand-in that we set by hand.
