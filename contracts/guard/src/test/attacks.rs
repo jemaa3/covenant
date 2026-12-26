@@ -149,7 +149,7 @@ fn a_pool_of_another_guard_cannot_be_approved() {
     let other = w.env.register(Guard, (&w.issuer, &w.fund.address, NOTICE));
     refused!(
         GuardClient::new(&w.env, &other).try_approve_pool(&w.pool.address, &MAX_RATE),
-        Error::WrongGuard
+        Error::NotBuiltHere
     );
 }
 
@@ -157,10 +157,12 @@ fn a_pool_of_another_guard_cannot_be_approved() {
 fn there_is_a_limit_on_pools() {
     let w = world(0);
     for _ in 1..crate::MAX_POOLS {
-        w.guard.approve_pool(&liars::bad_pool(&w), &MAX_RATE);
+        adopt(&w, &liars::bad_pool(&w), MAX_RATE);
     }
+    let extra = liars::bad_pool(&w);
+    crate::pretend_built(&w.env, &w.guard.address, &extra);
     refused!(
-        w.guard.try_approve_pool(&liars::bad_pool(&w), &MAX_RATE),
+        w.guard.try_approve_pool(&extra, &MAX_RATE),
         Error::TooManyPools
     );
 }

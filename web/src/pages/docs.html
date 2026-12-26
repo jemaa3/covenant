@@ -7,14 +7,14 @@
 <h2>For token companies</h2>
 <p>Your token must have clawback switched on before you issue it. Then do these steps in order. If you lock the key first, the powers are stuck with a key nobody can use.</p>
 <ol>
-  <li><b>Deploy the guard</b> with your new working key, the token's contract address, and how much notice you'll give before leaving, in seconds.</li>
+  <li><b>Create the guard</b> through the Covenant factory, with your new working key, the token's contract address, and how much notice you'll give before leaving, in seconds.</li>
   <li><b>Hand over the powers.</b> Call <code>set_admin</code> on the token's contract with the guard's address.</li>
   <li><b>Lock the original key.</b> Set the issuing account's master weight to 0, and remove any other signers.</li>
-  <li><b>Approve a pool.</b> Review its code first, then call <code>approve_pool</code> with the highest yearly interest you agree to pay. 2000 means 20%.</li>
+  <li><b>Create a pool.</b> The guard builds it. You choose the lender, the money, the terms and the highest yearly interest you agree to pay. 2000 means 20%.</li>
 </ol>
 <p>With <a href="https://developers.stellar.org/docs/tools/cli" target="_blank" rel="noopener">Stellar CLI</a>, on the test network. Replace the words in capitals:</p>
-<pre tabindex="0"><code>stellar contract deploy --network testnet --source WORKING_KEY \
-  --wasm wasm/covenant_guard.wasm -- \
+<pre tabindex="0"><code>stellar contract invoke --network testnet --source WORKING_KEY \
+  --id <!-- factory --> -- create_guard \
   --issuer WORKING_ADDRESS --token TOKEN_CONTRACT --notice_secs 604800
 
 stellar contract invoke --network testnet --source ORIGINAL_KEY \
@@ -24,7 +24,8 @@ stellar tx new set-options --network testnet --source ORIGINAL_KEY \
   --master-weight 0 --low-threshold 1 --med-threshold 1 --high-threshold 1
 
 stellar contract invoke --network testnet --source WORKING_KEY \
-  --id GUARD_CONTRACT -- approve_pool --pool POOL_CONTRACT \
+  --id GUARD_CONTRACT -- create_pool --lender LENDER --cash MONEY_CONTRACT \
+  --terms '{"price":"10000000","max_ltv_bps":7000,"interest_bps":800,"term_secs":2592000}' \
   --max_interest_bps 2000</code></pre>
 <p>The code behind <a href="https://github.com/jemaa3/covenant/blob/main/web/src/demo.ts" target="_blank" rel="noopener">our demo</a> does the same steps in TypeScript.</p>
 
@@ -39,41 +40,52 @@ stellar contract invoke --network testnet --source WORKING_KEY \
   --borrower BORROWER --amount 10000000000 --max_repayment 7010000000</code></pre>
 <p>Stellar amounts have seven decimal places, so 10000000000 is 1,000 tokens.</p>
 
+<h2>For lenders</h2>
+<p>Check these before you put money in:</p>
+<ol>
+  <li><b>The guard is genuine.</b> <code>token_of</code> on the factory names your token.</li>
+  <li><b>The guard is in charge.</b> <code>admin</code> on the token's contract is the guard, and <a href="#/check">Token check</a> shows that the old key is locked.</li>
+  <li><b>The pool is the guard's own.</b> <code>is_built_here</code> on the guard says true.</li>
+  <li><b>You agree with the terms.</b> Read <code>terms</code> on the pool, and the interest limit in <code>pool</code> on the guard. Once made, they can't be changed.</li>
+</ol>
+<pre tabindex="0"><code>stellar contract invoke --network testnet --source ANY_KEY \
+  --id <!-- factory --> -- token_of --guard GUARD_CONTRACT</code></pre>
+
 <h2>For lending apps</h2>
-<p>A pool needs these six functions. The guard calls them.</p>
-<pre tabindex="0"><code>fn guard(env: Env) -> Address;   // the guard it reports to
-fn vault(env: Env) -> Address;   // where tokens and money are kept
+<h3>For Blend v2 pools</h3>
+<p>You don't write any code. The company calls <code>create_blend_adapter</code> on the guard, with your Blend pool and the money it lends. In Blend, set the token's <code>l_factor</code> to 0, so Blend never lends it out. <a href="https://github.com/jemaa3/covenant/blob/main/docs/BLEND.md" target="_blank" rel="noopener">How it works, step by step</a>.</p>
+<h3>For other lending apps</h3>
+<p>A guard only accepts pools it can build itself, so a dishonest one can't get in. Supporting a new lending app means writing an adapter, reviewing it, and adding its code to a new version of the guard. An adapter needs these five functions. The guard calls them.</p>
+<pre tabindex="0"><code>fn vault(env: Env) -> Address;   // where tokens and money are kept
 fn cash(env: Env) -> Address;    // the money it lends
 fn debt(env: Env, borrower: Address) -> i128;
 fn settle(env: Env, payer: Address, borrower: Address) -> i128;
 fn release_to_guard(env: Env, borrower: Address, amount: i128);</code></pre>
-<p>Your pool tells the guard when a loan starts and when it's paid. The borrower has to sign the call that opens a loan.</p>
+<p>The adapter tells the guard when a loan starts and when it's paid. The borrower has to sign the call that opens a loan.</p>
 <pre tabindex="0"><code>// in borrow, after paying out the loan
 guard.open_loan(&amp;this_pool, &amp;borrower, &amp;principal);
 
 // in repay, after taking the payment. Zero closes the loan
 guard.record_payment(&amp;this_pool, &amp;borrower, &amp;principal_left);</code></pre>
-<p><code>settle</code> and <code>release_to_guard</code> must only accept calls from the guard, and mustn't call it back. Before each new loan, check that <code>can_lend</code> on the guard returns true for your pool. Also check that you hold every token you've recorded for earlier borrowers. <a href="https://github.com/jemaa3/covenant/blob/main/docs/AUDIT.md" target="_blank" rel="noopener">Our audit</a> explains why.</p>
+<p><code>settle</code> and <code>release_to_guard</code> must only accept calls from the guard, and mustn't call it back. Before each new loan, check that <code>can_lend</code> on the guard returns true for it. Also check that you hold every token you've recorded for earlier borrowers. <a href="https://github.com/jemaa3/covenant/blob/main/docs/AUDIT.md" target="_blank" rel="noopener">Our audit</a> explains why.</p>
 <pre tabindex="0"><code>if !guard.can_lend(&this_pool)       { refuse }  // closed, leaving, or changed code
 if token.balance(&this_pool) &lt; owed_to_borrowers { refuse }</code></pre>
-<h3>For Blend v2 pools</h3>
-<p>You don't write any of this. Deploy our <code>blend-adapter</code> with the guard, the Blend pool, the token, the money and the hash of the <code>blend-account</code> code. Then the company approves the adapter. In Blend, set the token's <code>l_factor</code> to 0, so Blend never lends it out. <a href="https://github.com/jemaa3/covenant/blob/main/docs/BLEND.md" target="_blank" rel="noopener">How it works, step by step</a>.</p>
-
 <h2>Guard functions</h2>
 <div class="table" tabindex="0"><table>
   <thead><tr><th>Function</th><th>What it does</th></tr></thead>
   <tbody>
+    <tr><td><code>create_pool</code>, <code>create_blend_adapter</code></td><td>Builds a pool from fixed code and starts protecting it. At most 10 at a time.</td></tr>
     <tr><td><code>seize</code></td><td>Takes tokens from an ordinary wallet. Refused for a protected pool.</td></tr>
     <tr><td><code>repay_and_seize</code></td><td>Repays the loan in full, then takes the tokens. All or nothing, with a cap on the payment.</td></tr>
     <tr><td><code>set_frozen</code></td><td>Freezes or unfreezes an ordinary wallet. A protected pool can't be frozen.</td></tr>
     <tr><td><code>mint</code></td><td>Creates new tokens.</td></tr>
-    <tr><td><code>approve_pool</code></td><td>Starts protecting a pool. Fixes its code, its vault and the interest limit. At most 10 pools.</td></tr>
+    <tr><td><code>approve_pool</code></td><td>Brings back a pool after <code>remove_pool</code>. Refused for a pool that the guard didn't build.</td></tr>
     <tr><td><code>close_pool</code></td><td>Stops new loans. Existing loans stay protected.</td></tr>
     <tr><td><code>remove_pool</code></td><td>Ends protection, once every loan is closed.</td></tr>
     <tr><td><code>open_loan</code>, <code>record_payment</code></td><td>Called by pools, to record a loan and what is left of it.</td></tr>
     <tr><td><code>change_issuer</code></td><td>Moves the company's role to a new working key. Both keys must sign.</td></tr>
     <tr><td><code>propose_exit</code>, <code>cancel_exit</code>, <code>finish_exit</code></td><td>Leaves Covenant, after public notice and with no loans open.</td></tr>
-    <tr><td><code>can_lend</code>, <code>is_protected</code>, <code>pool</code>, <code>loan</code>, <code>pending_exit</code></td><td>Free to read, for anyone.</td></tr>
+    <tr><td><code>can_lend</code>, <code>is_protected</code>, <code>is_built_here</code>, <code>pool</code>, <code>loan</code>, <code>pending_exit</code></td><td>Free to read, for anyone.</td></tr>
   </tbody>
 </table></div>
 
@@ -102,11 +114,11 @@ if token.balance(&this_pool) &lt; owed_to_borrowers { refuse }</code></pre>
     <tr><td>8, 9, 10</td><td>No exit was proposed, one already was, or the notice isn't over.</td></tr>
     <tr><td>11</td><td>The amount must be more than zero.</td></tr>
     <tr><td>12</td><td>The pool took the payment but still reports a debt, so nothing was taken.</td></tr>
-    <tr><td>13</td><td>The pool reports to a different guard.</td></tr>
     <tr><td>14</td><td>The pool's code changed after it was approved.</td></tr>
     <tr><td>15, 20</td><td>This borrower's loan is already recorded, or there's none.</td></tr>
     <tr><td>16, 17, 18</td><td>The pool claims a debt that isn't recorded, or one that's too high or too low.</td></tr>
     <tr><td>19</td><td>The lender's balance didn't go up by the full repayment.</td></tr>
+    <tr><td>21</td><td>This guard didn't build the pool, so it can't be approved.</td></tr>
   </tbody>
 </table></div>
 
@@ -132,12 +144,13 @@ if token.balance(&this_pool) &lt; owed_to_borrowers { refuse }</code></pre>
     <tr><td>203, 204</td><td>This borrower has no loan, or hasn't repaid it yet.</td></tr>
     <tr><td>205</td><td>The Blend pool lends this token out, so it might be missing when it's needed.</td></tr>
     <tr><td>206</td><td>Blend returned fewer tokens than asked for.</td></tr>
+    <tr><td>207</td><td>This isn't an official Blend v2 pool.</td></tr>
   </tbody>
 </table></div>
 
 <h2>Build and test</h2>
 <pre tabindex="0"><code>cargo test                      # contract tests
-stellar contract build --out-dir wasm
 cd web && npm test              # website tests
+npm run build:contracts         # compile them again, needs Stellar CLI
 npm run testnet                 # every scenario, on the live test network</code></pre>
 <p>The full source is <a href="https://github.com/jemaa3/covenant" target="_blank" rel="noopener">on GitHub</a>.</p>

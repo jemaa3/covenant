@@ -14,5 +14,5 @@ soroban-sdk = { workspace = true }
 
 [dev-dependencies]
 soroban-sdk = { workspace = true, features = ["testutils"] }
-covenant-guard = { path = "../guard" }
+covenant-guard = { path = "../guard", features = ["testutils"] }
 covenant-test-oracle = { path = "../test-oracle" }

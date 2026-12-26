@@ -5,13 +5,16 @@
 //! the guard asks this contract to repay Blend and take the collateral out,
 //! which Blend itself offers no way to do for someone else's position.
 //!
+//! The code of the Blend pool and of the borrowers' accounts is fixed here, so
+//! nobody can put this contract in front of a fake Blend.
+//!
 //! The tokens sit in the Blend pool, so the guard protects that address too.
 #![no_std]
 
 use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     panic_with_error, token::TokenClient, vec, xdr::ToXdr, Address, BytesN, ContractExecutable,
-    Env, Vec,
+    Env, Executable, Vec,
 };
 
 /// Blend's interface, read from its own compiled contract.
@@ -23,6 +26,13 @@ pub mod blend {
     );
 }
 use blend::{Request, Reserve};
+
+/// The official Blend v2 pool.
+pub const BLEND_CODE: [u8; 32] =
+    hash("a41fc53d6753b6c04eb15b021c55052366a4c8e0e21bc72700f461264ec1350e");
+/// Our `covenant-blend-account`. It must be uploaded before the first loan.
+pub const ACCOUNT_CODE: [u8; 32] =
+    hash("feca273aef03ffcc7c248521230cca9caa1944806dc9237b7c6d7144ff5d6d4f");
 
 /// Blend's request types.
 const SUPPLY_COLLATERAL: u32 = 2;
@@ -68,6 +78,8 @@ pub enum Error {
     CollateralIsLent = 205,
     /// Blend returned fewer tokens than asked for.
     NotEnoughCollateral = 206,
+    /// This isn't an official Blend v2 pool.
+    NotBlend = 207,
 }
 
 #[contracttype]
@@ -76,7 +88,6 @@ enum Key {
     Blend,
     Collateral,
     Cash,
-    AccountCode,
 }
 
 /// What a borrower has in Blend, in whole token units.
@@ -110,22 +121,23 @@ pub struct Adapter;
 
 #[contractimpl]
 impl Adapter {
-    /// * `blend` - the Blend pool.
-    /// * `account_code` - hash of the uploaded `covenant-blend-account` code.
+    /// `blend` must run the official Blend v2 pool code.
     pub fn __constructor(
         env: Env,
         guard: Address,
         blend: Address,
         collateral: Address,
         cash: Address,
-        account_code: BytesN<32>,
     ) {
+        let official = Executable::Wasm(BytesN::from_array(&env, &BLEND_CODE));
+        if blend.executable() != Some(official) {
+            panic_with_error!(&env, Error::NotBlend);
+        }
         let s = env.storage().instance();
         s.set(&Key::Guard, &guard);
         s.set(&Key::Blend, &blend);
         s.set(&Key::Collateral, &collateral);
         s.set(&Key::Cash, &cash);
-        s.set(&Key::AccountCode, &account_code);
     }
 
     /// Deposits collateral in Blend and borrows from it, in one step. Blend
@@ -278,7 +290,7 @@ impl Adapter {
     fn open_account(env: &Env, borrower: &Address) -> Address {
         let account = Self::account(env.clone(), borrower.clone());
         if !account.exists() {
-            let code: BytesN<32> = env.storage().instance().get(&Key::AccountCode).unwrap();
+            let code = BytesN::from_array(env, &ACCOUNT_CODE);
             env.deployer()
                 .with_current_contract(salt(env, borrower))
                 .deploy_contract(
@@ -331,6 +343,26 @@ fn take_out(env: &Env, borrower: &Address, to: &Address, amount: i128) {
     if money.balance(to) - before != amount {
         panic_with_error!(env, Error::NotEnoughCollateral);
     }
+}
+
+/// Reads a SHA-256 hash written as 64 hex digits, while compiling.
+const fn hash(hex: &str) -> [u8; 32] {
+    const fn digit(c: u8) -> u8 {
+        match c {
+            b'0'..=b'9' => c - b'0',
+            b'a'..=b'f' => c - b'a' + 10,
+            _ => panic!("not a hex digit"),
+        }
+    }
+    let s = hex.as_bytes();
+    assert!(s.len() == 64);
+    let mut out = [0; 32];
+    let mut i = 0;
+    while i < 32 {
+        out[i] = digit(s[2 * i]) * 16 + digit(s[2 * i + 1]);
+        i += 1;
+    }
+    out
 }
 
 fn request(request_type: u32, token: &Address, amount: i128) -> Request {

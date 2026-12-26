@@ -5,7 +5,7 @@
   <h2>In 60 seconds</h2>
   <ul class="rows">
     <li><b>The problem</b><span>Many token companies on Stellar can take their tokens back from anyone. If those tokens protect a loan, the lender is left with nothing.</span></li>
-    <li><b>Why it matters</b><span>RedStone counted $3.56 billion of tokenized assets on Stellar in October 2026. About 0.1% was used to secure loans, and it named this power as one of the reasons.</span></li>
+    <li><b>Why it matters</b><span>RedStone counted $3.56 billion of tokenized assets on Stellar in October 2026. About 0.1% was used to secure loans. Of those issued as classic Stellar assets, 97.8% can be taken back, and the report named this as one of the reasons.</span></li>
     <li><b>What Covenant does</b><span>The company gives its powers to the Covenant contract. It can still take tokens back, but if they protect a loan, the lender is repaid in the same transaction.</span></li>
     <li><b>Why Stellar</b><span>Clawback is built into Stellar's tokens, and Stellar lets a contract hold that power. Covenant needs both.</span></li>
     <li><b>What works today</b><span>Our own lending pool, and an adapter for Blend v2. We ran it against Blend's official, unchanged contracts on the test network.</span></li>
@@ -17,7 +17,7 @@
   <h2>Try to break it</h2>
   <ol class="steps">
     <li><h3>Take the tokens</h3><p>You're the company. Take the tokens back from two lenders and compare.</p><p><a href="#/">Open the demo</a></p></li>
-    <li><h3>Cheat as the pool</h3><p>In the same demo, pick “Cheat as the pool”. Inflate a debt, invent one, hide one, then swap the pool's code.</p><p><a href="#/">Open the demo</a></p></li>
+    <li><h3>Cheat together</h3><p>In the same demo, pick “Cheat together”. The company teams up with a dishonest pool against the lender.</p><p><a href="#/">Open the demo</a></p></li>
     <li><h3>Check the proof</h3><p>Every transaction and refusal, checked live by your browser.</p><p><a href="#/proof">Open Proof</a></p></li>
     <li><h3>Look up a real fund</h3><p>Pick BENJI from Franklin Templeton. The problem exists on Stellar's main network today.</p><p><a href="#/check">Open Token check</a></p></li>
   </ol>
@@ -28,14 +28,14 @@
   <div class="split">
     <!-- diagram -->
     <div>
-      <h3>One rule, any pool</h3>
+      <h3>One rule, three contracts</h3>
       <p>The <b>guard</b> is the token's only admin, and keeps its own record of every loan. The <b>pool</b> is our small lending app. The <b>adapter</b> does the pool's job for Blend. The company talks to the guard, never to the token.</p>
       <h3>How Soroban is used</h3>
       <ul>
         <li><b>A contract as admin.</b> Stellar lets a contract hold a token's admin role. Covenant doesn't work without this.</li>
         <li><b>All or nothing.</b> Repaying, releasing and taking happen in one transaction. If any step fails, all of them are undone.</li>
         <li><b>Exact signatures.</b> The company signs for the exact payment, so a pool can't take more.</li>
-        <li><b>Code that can't change quietly.</b> The guard remembers the hash of the code each pool ran when it was approved.</li>
+        <li><b>Contracts that build contracts.</b> A factory builds each guard, and the guard builds its pools, from fixed code. Nobody can slip in a dishonest one.</li>
         <li><b>Stellar's own clawback.</b> We add a rule in front of it, and don't replace it. Wallets see an ordinary token.</li>
       </ul>
     </div>
@@ -45,10 +45,10 @@
 <section>
   <h2>How it was tested</h2>
   <dl class="numbers">
-    <div><dt>contract tests, all passing. 16 of them use Blend's real contracts</dt><dd>105</dd></div>
-    <div><dt>recorded transactions on Stellar's test network. 9 of them are refusals</dt><dd>25</dd></div>
+    <div><dt>contract tests, all passing. 21 of them use Blend's real contracts</dt><dd>121</dd></div>
+    <div><dt>recorded transactions on Stellar's test network. 9 of them are refusals</dt><dd>26</dd></div>
     <div><dt>random actions, checked one by one</dt><dd>3,000</dd></div>
-    <div><dt>safety rules broken on purpose were noticed by the tests</dt><dd>34 of 35</dd></div>
+    <div><dt>safety rules broken on purpose were noticed by the tests</dt><dd>43 of 44</dd></div>
   </dl>
   <p>Our own audit found a serious hole: a company could get a borrower's tokens without repaying. It's fixed, and the attack is now a test. <a href="https://github.com/jemaa3/covenant/blob/main/docs/AUDIT.md" target="_blank" rel="noopener">Read the audit</a> or <a href="https://github.com/jemaa3/covenant/blob/main/docs/TESTING.md" target="_blank" rel="noopener">the full test report</a>.</p>
 </section>
@@ -56,7 +56,7 @@
 <section>
   <h2>What you have to trust</h2>
   <ul class="rows">
-    <li><b>The pool's code</b><span>The guard doesn't believe what a pool says about a debt, and it counts the lender's money itself. But approved code can still close its own loans early, so read it before you lend.</span></li>
+    <li><b>A genuine guard</b><span>Ask the factory whether it built the guard. A company could deploy a look-alike.</span></li>
     <li><b>The company, elsewhere</b><span>It can still create tokens, and take them from ordinary wallets.</span></li>
     <li><b>The locked key</b><span>A contract can't see whether the old key is locked. Token check can.</span></li>
     <li><b>On Blend</b><span>Whoever runs the Blend pool, and its price feed.</span></li>
@@ -85,9 +85,9 @@
 
 <section>
   <h2>Hard questions</h2>
-  <details><summary>Can a company get around it?</summary><p>Not for tokens in an approved pool, as long as the pool's own code is sound. The old key can't reach tokens held by a contract. The company can't freeze or remove the pool, or leave Covenant, while a loan is open. The guard has no upgrade function.</p></details>
+  <details><summary>Can a company get around it?</summary><p>Not for tokens in a pool that the guard built. The old key can't reach tokens held by a contract. The company can't freeze or remove the pool, or leave Covenant, while a loan is open. The guard has no upgrade function.</p></details>
   <details><summary>What if the borrower never repays?</summary><p>In our pool, once the loan is overdue, anyone can pay the lender in full and receive tokens worth the debt plus 5%. The rest stays with the borrower. This depends on a buyer turning up. On Blend, its own liquidations do this job, and they still work.</p></details>
-  <details><summary>What if the lending pool is malicious?</summary><p>The guard writes down every loan itself, and the borrower has to sign for it. It refuses a debt that's invented, hidden, or bigger than the loan plus the agreed interest. It checks that the lender's balance went up, and stops new loans if the pool's code changes. What's left: a dishonest pool working together with the company can still release its own loans.</p></details>
+  <details><summary>What if the lending pool is malicious?</summary><p>It can't get in, even if the company wants it to. The guard only accepts pools that it built itself, from fixed code. Copying that code doesn't help. As a second line of defence, the guard writes down every loan, checks every debt against that, and counts the lender's money. On Blend you still trust whoever runs the Blend pool.</p></details>
   <details><summary>Did you change Blend?</summary><p>No. The five Blend contracts are the published ones, and a test compares their hashes. Borrowers go through our adapter, which gives each of them their own Blend account. A Blend pool has to be set so that it never lends the token out.</p></details>
   <details><summary>Why would a company give up this power?</summary><p>It doesn't lose it. It still takes tokens from ordinary wallets as before, and from a pool once it repays the loan. In return, people can borrow against its token instead of selling it. This is our reasoning, and no company has confirmed it.</p></details>
   <details><summary>What if the company's working key leaks?</summary><p>It can move to a new key, and both keys have to sign. A thief with the old one could act as the company until then, but still couldn't take a pool's tokens without repaying.</p></details>

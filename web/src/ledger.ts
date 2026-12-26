@@ -1,5 +1,5 @@
 /** Reads what a contract is and who controls it, straight from the ledger. */
-import { rpc, xdr } from "@stellar/stellar-sdk";
+import { Address, rpc, xdr } from "@stellar/stellar-sdk";
 
 export interface ContractFacts {
   /** The hash of its code, or null for Stellar's built-in token contract. */
@@ -35,6 +35,22 @@ async function askServer(url: string, id: string): Promise<ContractFacts | null>
 /** Asks every server at once and takes the first answer, so one slow server doesn't hold anyone up. */
 export const contractFacts = (servers: string[], id: string): Promise<ContractFacts | null> =>
   Promise.any(servers.map((url) => askServer(url, id)));
+
+/** Whether `builder` remembers building the contract `id`, under the name it uses for that. */
+export const builtBy = (servers: string[], builder: string, name: string, id: string): Promise<boolean> => {
+  const key = xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), new Address(id).toScVal()]);
+  return Promise.any(
+    servers.map((url) =>
+      new rpc.Server(url).getContractData(builder, key).then(
+        () => true,
+        (error) => {
+          if (/not found/i.test(String((error as Error)?.message ?? JSON.stringify(error)))) return false;
+          throw error;
+        },
+      ),
+    ),
+  );
+};
 
 export interface Account {
   home_domain?: string;

@@ -1,4 +1,6 @@
-//! An approved pool turns bad. What can it do?
+//! The second line of defence. No dishonest pool can be approved (see
+//! `built_here`). These tests let one in anyway, to show what the guard's own
+//! records would still stop.
 use super::*;
 use covenant_bad_pool::{BadPool, BadPoolClient, Lie};
 use soroban_sdk::BytesN;
@@ -13,7 +15,7 @@ pub fn bad_pool(w: &World) -> Address {
 /// An approved bad pool that lent the borrower $70 against 100 tokens.
 fn lent(w: &World) -> BadPoolClient<'static> {
     let id = bad_pool(w);
-    w.guard.approve_pool(&id, &MAX_RATE);
+    adopt(w, &id, MAX_RATE);
     StellarAssetClient::new(&w.env, &w.usd.address).mint(&id, &(100 * ONE));
     let bad = BadPoolClient::new(&w.env, &id);
     bad.borrow(&w.borrower, &(100 * ONE), &(70 * ONE));
@@ -221,35 +223,6 @@ fn a_bad_pool_cannot_touch_another_pool() {
     w.guard.close_pool(&w.pool.address);
     w.guard.remove_pool(&w.pool.address);
     assert!(w.guard.loan(&bad.address, &w.borrower).is_some());
-}
-
-/// The limit that's left: approved code can still close its own loans early.
-/// That ends their protection, so the pool's code has to be read before it's
-/// trusted.
-#[test]
-fn known_limit_a_pool_can_give_up_its_own_loans() {
-    let w = world(0);
-    let bad = lent(&w);
-    bad.forget_loan(&w.borrower);
-    w.guard.close_pool(&bad.address);
-    w.guard.remove_pool(&bad.address);
-    w.guard.seize(&bad.address, &(100 * ONE));
-    assert_eq!(w.fund.balance(&bad.address), 0);
-}
-
-/// The same limit by another route. A company and a dishonest pool working
-/// together can settle for someone who owes nothing, and take tokens that
-/// belong to another borrower. An honest pool checks whose tokens it releases.
-#[test]
-fn known_limit_a_company_and_a_dishonest_pool_can_work_together() {
-    let w = world(0);
-    let bad = lent(&w);
-    let stranger = Address::generate(&w.env);
-    let paid = w
-        .guard
-        .repay_and_seize(&bad.address, &stranger, &(100 * ONE), &0);
-    assert_eq!(paid, 0);
-    assert_eq!(w.fund.balance(&bad.address), 0);
 }
 
 #[test]

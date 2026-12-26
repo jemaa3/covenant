@@ -9,6 +9,7 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node --test tests/",
+    "build:contracts": "node scripts/build-contracts.ts",
     "test:report": "node scripts/test-report.ts",
     "testnet": "node scripts/testnet.ts"
   },

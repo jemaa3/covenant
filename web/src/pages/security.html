@@ -6,14 +6,17 @@
 
 <h2>Who you still have to trust</h2>
 <ul>
-  <li><b>The pool's code.</b> The guard checks a pool's claims against its own records, but it can't check everything. Approved code can close its own loans early, which ends their protection. A company and a dishonest pool working together could use that. Read a pool's code before you lend through it.</li>
+  <li><b>Which guard you're using.</b> A company could deploy a look-alike. Before lending, ask our factory: its <code>token_of</code> names the token for a genuine guard, and nothing for any other.</li>
+  <li><b>The code itself.</b> The factory, the guard and its pools can't be changed, but no outside expert has audited them.</li>
   <li><b>The company, outside the pool.</b> It can still create tokens, which can lower their value. It can freeze or take tokens in ordinary wallets, including ones a lender chose to claim from an overdue loan.</li>
   <li><b>The company's old key.</b> A contract can't see whether it's locked. An active key can't touch a pool's tokens, but it can act on ordinary wallets. <a href="#/check">Token check</a> shows whether it's locked.</li>
   <li><b>Whoever issues the dollars.</b> The company behind the money being lent may be able to freeze it or take it back too. Covenant only protects the collateral.</li>
 </ul>
 
-<h2>What a dishonest pool can't do</h2>
-<p>The guard writes down every loan itself, and the borrower signs for it. So a pool can't:</p>
+<h2>A company and a dishonest pool, together</h2>
+<p>In our earlier version, they could cheat the pool's lender. That's fixed. A guard only accepts pools that it built itself, from code that's fixed inside it. The company picks the lender and the terms, and can't bring in any other code. Copying the honest code doesn't help, because the guard remembers what it built.</p>
+<p>The price of this rule: a new kind of lending pool needs a new version of the guard. Today it can build our own pool and our Blend adapter.</p>
+<p>There's a second line of defence. The guard writes down every loan itself, and the borrower signs for it. So even if a dishonest pool got in, it couldn't:</p>
 <ul>
   <li>charge the company for a loan nobody took, or for more than the loan plus the agreed interest,</li>
   <li>hide a debt, so the company can take the tokens for free,</li>
@@ -21,7 +24,6 @@
   <li>swap its code after approval and go on lending,</li>
   <li>touch another pool.</li>
 </ul>
-<p>It can still refuse to cooperate. That blocks a seizure, and the company can't leave Covenant while the pool's loans are open.</p>
 
 <h2>Limits on Blend</h2>
 <ul>
@@ -29,7 +31,7 @@
   <li><b>During a Blend auction</b> the company has to wait. Blend allows no other change to that loan.</li>
   <li><b>After a liquidation</b> the buyer's tokens are protected while they stay in Blend. In an ordinary wallet they aren't.</li>
   <li><b>Fast-growing interest.</b> The company sets the highest yearly interest it will pay. If Blend charges more, it can't settle until the borrower repays. The lender stays protected.</li>
-  <li><b>The people behind the pool.</b> You trust the Blend pool's admin and its price feed, as in any Blend pool.</li>
+  <li><b>The people behind the pool.</b> You trust the Blend pool's admin and its price feed, as in any Blend pool. If they're dishonest, or work with the company, Covenant can't help. The adapter checks that the pool runs Blend's official code, but not what it ran before. So only use pools that Blend itself lists.</li>
 </ul>
 
 <h2>What the demo pool leaves out</h2>

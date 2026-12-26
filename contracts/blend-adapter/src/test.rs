@@ -30,6 +30,7 @@ use crate::blend::{self, Client as BlendPool, Request, ReserveConfig};
 use real::{backstop, comet, emitter, pool_factory};
 
 const ACCOUNT_WASM: &[u8] = include_bytes!("../../../wasm/covenant_blend_account.wasm");
+const ADAPTER_WASM: &[u8] = include_bytes!("../../../wasm/covenant_blend_adapter.wasm");
 const ONE: i128 = 10_000_000;
 const DAY: u64 = 86_400;
 const NOTICE: u64 = 7 * DAY;
@@ -173,11 +174,9 @@ fn world_with(fund_l_factor: u32) -> World {
     oracle.set_price(&usd_id, &ONE);
     let pool_id = real_blend(&env, &admin, &oracle_id, &fund_id, &usd_id, fund_l_factor);
 
-    let account_code = env.deployer().upload_contract_wasm(ACCOUNT_WASM);
-    let adapter_id = env.register(
-        Adapter,
-        (&guard_id, &pool_id, &fund_id, &usd_id, account_code),
-    );
+    env.deployer().upload_contract_wasm(ACCOUNT_WASM);
+    let adapter_id = env.register(Adapter, (&guard_id, &pool_id, &fund_id, &usd_id));
+    covenant_guard::pretend_built(&env, &guard_id, &adapter_id);
     guard.approve_pool(&adapter_id, &MAX_RATE);
 
     guard.mint(&borrower, &(1_500 * ONE));
@@ -561,4 +560,73 @@ fn settling_on_blend_needs_the_guard() {
     assert!(signers.contains(&w.guard.address));
     w.env.set_auths(&[]);
     assert!(w.adapter.try_settle(&w.issuer, &w.borrower).is_err());
+}
+
+/// The path a company really uses: the guard builds the compiled adapter.
+#[test]
+fn the_guard_builds_an_adapter_that_works() {
+    let w = world_with(0);
+    w.env.deployer().upload_contract_wasm(ADAPTER_WASM);
+    let id = w
+        .guard
+        .create_blend_adapter(&w.pool.address, &w.usd.address, &MAX_RATE);
+    let adapter = AdapterClient::new(&w.env, &id);
+    adapter.borrow(&w.borrower, &(1_000 * ONE), &(500 * ONE));
+    refused!(
+        w.guard.try_seize(&w.pool.address, &ONE),
+        GuardError::CollateralPledged
+    );
+    w.guard
+        .repay_and_seize(&id, &w.borrower, &(1_000 * ONE), &(501 * ONE));
+    assert_eq!(w.fund.balance(&w.pool.address), 0);
+}
+
+/// An adapter in front of a fake Blend would let its owner invent debts.
+#[test]
+fn a_fake_blend_is_refused() {
+    let w = world_with(0);
+    w.env.deployer().upload_contract_wasm(ADAPTER_WASM);
+    let fake = w.env.register(comet::WASM, ()); // real code, but not Blend's pool
+    for target in [&fake, &w.usd.address, &w.lender] {
+        assert!(w
+            .guard
+            .try_create_blend_adapter(target, &w.usd.address, &MAX_RATE)
+            .is_err());
+    }
+}
+
+/// The same check in the source itself, with the reason for the refusal.
+#[test]
+#[should_panic(expected = "Error(Contract, #207)")]
+fn the_adapter_says_that_this_is_not_blend() {
+    let w = world_with(0);
+    let fake = w.env.register(comet::WASM, ());
+    let args = (&w.guard.address, &fake, &w.fund.address, &w.usd.address);
+    w.env.register(Adapter, args);
+}
+
+#[test]
+fn only_the_company_can_have_an_adapter_built() {
+    let w = world_with(0);
+    w.env.deployer().upload_contract_wasm(ADAPTER_WASM);
+    let build = || {
+        w.guard
+            .try_create_blend_adapter(&w.pool.address, &w.usd.address, &MAX_RATE)
+            .is_ok()
+    };
+    w.env.set_auths(&[]);
+    assert!(!build());
+    w.env.mock_all_auths();
+    assert!(build());
+}
+
+#[test]
+fn the_fixed_code_is_the_published_code() {
+    let env = Env::default();
+    for (code, wasm) in [
+        (crate::BLEND_CODE, blend::WASM),
+        (crate::ACCOUNT_CODE, ACCOUNT_WASM),
+    ] {
+        assert_eq!(env.deployer().upload_contract_wasm(wasm).to_array(), code);
+    }
 }

@@ -17,6 +17,7 @@ const run = (cmd: string, args: string[], cwd: URL) => {
 
 /** Which part of the project a test belongs to, from the start of its name. */
 const AREAS: [start: string, area: string][] = [
+  ["built_here::", "Dishonest pools"],
   ["liars::", "Dishonest pools"],
   ["attacks::", "Ways around the rule"],
   ["part_payments::", "Part payments"],
@@ -46,7 +47,7 @@ function websiteTests(): Result[] {
     .map(([, result, name]) => ({ area: "Website", name, passed: result === "ok" }));
 }
 
-const results = [...contractTests("covenant-guard"), ...contractTests("covenant-blend-adapter", "Real Blend v2 contracts"), ...websiteTests()];
+const results = [...contractTests("covenant-guard"), ...contractTests("covenant-blend-adapter", "Real Blend v2 contracts"), ...contractTests("covenant-factory", "Building Covenant itself"), ...websiteTests()];
 const failed = results.filter((r) => !r.passed);
 console.log(`${results.length - failed.length} passed, ${failed.length} failed`);
 failed.forEach((f) => console.log("FAILED", f.area, "|", f.name));

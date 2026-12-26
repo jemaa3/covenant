@@ -125,7 +125,7 @@ fn every_way_of_closing_a_loan_clears_the_record() {
 fn loans_in_two_pools_are_settled_separately() {
     let w = world(0);
     let id = liars::bad_pool(&w);
-    w.guard.approve_pool(&id, &MAX_RATE);
+    adopt(&w, &id, MAX_RATE);
     StellarAssetClient::new(&w.env, &w.usd.address).mint(&id, &(70 * ONE));
     covenant_bad_pool::BadPoolClient::new(&w.env, &id).borrow(
         &w.borrower,
@@ -162,7 +162,7 @@ fn interest_above_the_agreed_rate_blocks_the_seizure() {
             terms,
         ),
     );
-    w.guard.approve_pool(&id, &1_000);
+    adopt(&w, &id, 1_000);
     let pool = PoolClient::new(&w.env, &id);
     pool.fund(&(100 * ONE));
     pool.borrow(&w.borrower, &(100 * ONE), &(70 * ONE));

@@ -9,15 +9,15 @@
      "passed": true
     },
     {
+     "name": "a failed seizure moves no money",
+     "passed": true
+    },
+    {
      "name": "a buyer never gets more than the collateral",
      "passed": true
     },
     {
      "name": "a buyer clears an overdue loan",
-     "passed": true
-    },
-    {
-     "name": "a failed seizure moves no money",
      "passed": true
     },
     {
@@ -33,11 +33,11 @@
      "passed": true
     },
     {
-     "name": "debt only changes once a day",
+     "name": "borrower repays and gets collateral back",
      "passed": true
     },
     {
-     "name": "borrower repays and gets collateral back",
+     "name": "debt only changes once a day",
      "passed": true
     },
     {
@@ -65,6 +65,10 @@
      "passed": true
     },
     {
+     "name": "a loan needs real amounts",
+     "passed": true
+    },
+    {
      "name": "a loan cannot default twice or after repayment",
      "passed": true
     },
@@ -73,19 +77,15 @@
      "passed": true
     },
     {
-     "name": "a loan needs real amounts",
-     "passed": true
-    },
-    {
      "name": "a loan that is due at once is rejected",
      "passed": true
     },
     {
-     "name": "a price of zero is rejected",
+     "name": "an overdue loan can still be repaid",
      "passed": true
     },
     {
-     "name": "an overdue loan can still be repaid",
+     "name": "a price of zero is rejected",
      "passed": true
     },
     {
@@ -186,11 +186,11 @@
      "passed": true
     },
     {
-     "name": "a stranger cannot release collateral",
+     "name": "a seizure is announced",
      "passed": true
     },
     {
-     "name": "a seizure is announced",
+     "name": "a stranger cannot release collateral",
      "passed": true
     },
     {
@@ -202,11 +202,11 @@
      "passed": true
     },
     {
-     "name": "an issuer who cannot pay gets nothing",
+     "name": "an exit is public before it happens",
      "passed": true
     },
     {
-     "name": "an exit is public before it happens",
+     "name": "an issuer who cannot pay gets nothing",
      "passed": true
     },
     {
@@ -222,11 +222,11 @@
      "passed": true
     },
     {
-     "name": "known limit tokens a buyer received can be seized",
+     "name": "known limit the issuer can mint without limit",
      "passed": true
     },
     {
-     "name": "known limit the issuer can mint without limit",
+     "name": "known limit tokens a buyer received can be seized",
      "passed": true
     },
     {
@@ -251,11 +251,43 @@
    "area": "Dishonest pools",
    "tests": [
     {
-     "name": "a bad pool cannot touch another pool",
+     "name": "a company cannot erase a loan",
+     "passed": true
+    },
+    {
+     "name": "a company and a dishonest pool cannot work together",
+     "passed": true
+    },
+    {
+     "name": "a built pool can be removed and approved again",
+     "passed": true
+    },
+    {
+     "name": "a dishonest pool that switches to honest code is refused",
+     "passed": true
+    },
+    {
+     "name": "only the company can have pools built",
+     "passed": true
+    },
+    {
+     "name": "a pool the guard builds works from start to finish",
+     "passed": true
+    },
+    {
+     "name": "every pool the guard builds is a new one",
+     "passed": true
+    },
+    {
+     "name": "the fixed code is the published code",
      "passed": true
     },
     {
      "name": "a borrower cannot record a loan without the pool",
+     "passed": true
+    },
+    {
+     "name": "a bad pool cannot touch another pool",
      "passed": true
     },
     {
@@ -307,19 +339,11 @@
      "passed": true
     },
     {
-     "name": "an unapproved pool cannot record anything",
-     "passed": true
-    },
-    {
      "name": "an invented debt is refused",
      "passed": true
     },
     {
-     "name": "known limit a company and a dishonest pool can work together",
-     "passed": true
-    },
-    {
-     "name": "known limit a pool can give up its own loans",
+     "name": "an unapproved pool cannot record anything",
      "passed": true
     },
     {
@@ -360,11 +384,11 @@
      "passed": true
     },
     {
-     "name": "loans in two pools are settled separately",
+     "name": "part payments need the payers signature and money",
      "passed": true
     },
     {
-     "name": "part payments need the payers signature and money",
+     "name": "loans in two pools are settled separately",
      "passed": true
     },
     {
@@ -394,11 +418,11 @@
      "passed": true
     },
     {
-     "name": "a seizure that fails leaves blend untouched",
+     "name": "a part payment lowers the debt and the record",
      "passed": true
     },
     {
-     "name": "a part payment lowers the debt and the record",
+     "name": "a fake blend is refused",
      "passed": true
     },
     {
@@ -406,7 +430,7 @@
      "passed": true
     },
     {
-     "name": "known limit tokens supplied without the adapter cannot be settled",
+     "name": "a seizure that fails leaves blend untouched",
      "passed": true
     },
     {
@@ -418,11 +442,27 @@
      "passed": true
     },
     {
+     "name": "known limit tokens supplied without the adapter cannot be settled",
+     "passed": true
+    },
+    {
      "name": "no new loans once the issuer closes the adapter",
      "passed": true
     },
     {
+     "name": "only the company can have an adapter built",
+     "passed": true
+    },
+    {
      "name": "only the right people can use the adapter",
+     "passed": true
+    },
+    {
+     "name": "the fixed code is the published code",
+     "passed": true
+    },
+    {
+     "name": "the adapter says that this is not blend",
      "passed": true
     },
     {
@@ -434,6 +474,10 @@
      "passed": true
     },
     {
+     "name": "the guard builds an adapter that works",
+     "passed": true
+    },
+    {
      "name": "tokens in blend cannot be seized or frozen",
      "passed": true
     },
@@ -442,11 +486,36 @@
      "passed": true
     },
     {
-     "name": "without covenant the issuer empties the blend pool",
+     "name": "two borrowers have separate positions",
      "passed": true
     },
     {
-     "name": "two borrowers have separate positions",
+     "name": "without covenant the issuer empties the blend pool",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "area": "Building Covenant itself",
+   "tests": [
+    {
+     "name": "guards are separate and need the companys signature",
+     "passed": true
+    },
+    {
+     "name": "a guard from elsewhere is not vouched for",
+     "passed": true
+    },
+    {
+     "name": "the compiled guard refuses a dishonest pool",
+     "passed": true
+    },
+    {
+     "name": "a guard from the factory protects a loan",
+     "passed": true
+    },
+    {
+     "name": "the fixed guard code is the published code",
      "passed": true
     }
    ]
@@ -496,6 +565,14 @@
     },
     {
      "name": "the recorded code hashes match the compiled contracts",
+     "passed": true
+    },
+    {
+     "name": "each contract only builds the code we publish",
+     "passed": true
+    },
+    {
+     "name": "the website builds with the factory from the recorded run",
      "passed": true
     },
     {

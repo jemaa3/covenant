@@ -1,16 +1,16 @@
 /**
- * Runs Covenant in front of a real Blend v2 pool on the test network, then lets
- * a dishonest pool try to cheat the same guard.
+ * Runs Covenant in front of a real Blend v2 pool on the test network. While the
+ * loan is open, the company and a dishonest pool try to get around the guard.
  *
  * Blend's contracts are the official compiled ones, unchanged. The tokens, the
  * prices and the pool are ours.
  */
 import { readFileSync } from "node:fs";
-import { Address, Asset, Keypair, Operation, StrKey, contract, hash, nativeToScVal, scValToNative, xdr } from "@stellar/stellar-sdk";
+import { Address, Asset, Keypair, Operation, StrKey, contract, hash, nativeToScVal, xdr } from "@stellar/stellar-sdk";
+import { created } from "../src/demo.ts";
 import {
   PASSPHRASE,
   address,
-  amount,
   call,
   callRefused,
   classic,
@@ -76,16 +76,18 @@ async function deploy(from: Keypair, code: Compiled, values?: object, salt = cry
   return futureId(from, salt);
 }
 
-export async function playBlend(check: Check) {
+/** `builder` is the address of the Covenant factory. */
+export async function playBlend(check: Check, builder: string) {
   const code = {
     pool: theirs("pool"),
     comet: theirs("comet"),
     emitter: theirs("emitter"),
     backstop: theirs("backstop"),
     factory: theirs("pool_factory"),
+    covenant: ours("factory"),
     guard: ours("guard"),
+    honest: ours("pool"),
     adapter: ours("blend_adapter"),
-    account: ours("blend_account"),
     bad: ours("bad_pool"),
     oracle: ours("test_oracle"),
   };
@@ -131,7 +133,8 @@ export async function playBlend(check: Check) {
 
   // Covenant, on the company's side.
   const covenant = (async () => {
-    const guard = await deploy(company, code.guard, { issuer: who(company), token: fundId, notice_secs: 604_800n });
+    const values = { issuer: who(company), token: fundId, notice_secs: 604_800n };
+    const guard = created(await invoke(company, code.covenant, builder, "create_guard", values));
     const handover = await call(oldKey, fundId, "set_admin", address(guard));
     await classic([oldKey], [
       Operation.setOptions({ masterWeight: 0, lowThreshold: 1, medThreshold: 1, highThreshold: 1 }),
@@ -181,7 +184,7 @@ export async function playBlend(check: Check) {
     max_positions: 4,
     min_collateral: units(1),
   });
-  const pool = scValToNative(made.value!) as string;
+  const pool = created(made);
   for (const [asset, l_factor] of [[usdId, 9_000_000], [fundId, 0]] as const) {
     const metadata = {
       index: 0,
@@ -211,16 +214,14 @@ export async function playBlend(check: Check) {
     requests: [{ request_type: 0, address: usdId, amount: units(5_000) }],
   });
 
-  // The adapter joins them.
+  // Covenant builds the adapter that joins them.
   const { guard, handover } = await covenant;
-  const adapter = await deploy(admin, code.adapter, {
-    guard,
+  const built = await invoke(company, code.guard, guard, "create_blend_adapter", {
     blend: pool,
-    collateral: fundId,
     cash: usdId,
-    account_code: hash(code.account.wasm),
+    max_interest_bps: 20_000,
   });
-  const approve = await invoke(company, code.guard, guard, "approve_pool", { pool: adapter, max_interest_bps: 20_000 });
+  const adapter = created(built);
   const reads = contractKeys(guard, code.guard.hash);
   const guardRefuses = (fn: string, values: object, more: xdr.LedgerKey[] = []) =>
     callRefused(company, guard, [...reads, ...more], fn, ...code.guard.args(fn, values));
@@ -235,6 +236,27 @@ export async function playBlend(check: Check) {
   check("The loan's tokens are inside the real Blend pool", (await balance(fundId, pool)) === COLLATERAL);
   const refused = await guardRefuses("seize", { holder: pool, amount: units(COLLATERAL) });
   check("Covenant refuses to empty the Blend pool", refused.reason === "Error(Contract, #1)", refused.reason);
+
+  // The company now works together with a dishonest pool against that lender.
+  const bad = await deploy(admin, code.bad, { guard, collateral: fundId, cash: usdId, lender: who(company) });
+  const record = nativeToScVal([nativeToScVal("Built", { type: "symbol" }), address(bad)]);
+  const approve = () => guardRefuses("approve_pool", { pool: bad, max_interest_bps: 2_000 }, [storageKey(guard, record)]);
+  const first = await approve();
+  check("The company can't approve a dishonest pool", first.reason === "Error(Contract, #21)", first.reason);
+  const copied = await invoke(company, code.bad, bad, "change_code", { code: hash(code.honest.wasm) });
+  const again = await approve();
+  check("Copying the honest pool's code doesn't help", again.reason === "Error(Contract, #21)", again.reason);
+  const through = await guardRefuses("repay_and_seize", {
+    pool: bad,
+    borrower: who(borrower),
+    amount: units(COLLATERAL),
+    max_repayment: units(LOAN + 1),
+  });
+  check("Nothing can be settled through it", through.reason === "Error(Contract, #3)", through.reason);
+  const anyway = await guardRefuses("seize", { holder: pool, amount: units(COLLATERAL) });
+  check("The real loan's tokens stay protected", anyway.reason === "Error(Contract, #1)", anyway.reason);
+  check("The tokens never moved", (await balance(fundId, pool)) === COLLATERAL);
+
   const before = await balance(usdId, pool);
   const settled = await invoke(company, code.guard, guard, "repay_and_seize", {
     pool: adapter,
@@ -246,62 +268,23 @@ export async function playBlend(check: Check) {
   check("Blend was repaid in full", repaid >= LOAN && repaid < LOAN + 1, repaid);
   check("The company got the tokens out of Blend", (await balance(fundId, pool)) === 0);
 
-  // The same company approves a pool that turns out to be dishonest.
-  const bad = await deploy(admin, code.bad, { guard, collateral: fundId, cash: usdId, lender: who(lender) });
-  await Promise.all([
-    call(admin, usdId, "transfer", address(who(admin)), address(bad), amount(LOAN)),
-    invoke(company, code.guard, guard, "approve_pool", { pool: bad, max_interest_bps: 2_000 }),
-  ]);
-  const badLoan = await invoke(borrower, code.bad, bad, "borrow", {
-    borrower: who(borrower),
-    collateral: units(COLLATERAL),
-    principal: units(LOAN),
-  });
-  const settle = (person: Keypair) => {
-    const record = nativeToScVal([
-      nativeToScVal("Loan", { type: "symbol" }),
-      address(bad),
-      address(who(person)),
-    ]);
-    return guardRefuses(
-      "repay_and_seize",
-      { pool: bad, borrower: who(person), amount: units(COLLATERAL), max_repayment: units(10 * LOAN) },
-      [...contractKeys(bad, code.bad.hash), storageKey(guard, record)],
-    );
-  };
-  const lie = (n: number) => invoke(lender, code.bad, bad, "lie", { lie: n });
-  await lie(2);
-  const inflated = await settle(borrower);
-  check("A debt made ten times bigger is refused", inflated.reason === "Error(Contract, #17)", inflated.reason);
-  await lie(1);
-  const invented = await settle(lender);
-  check("A debt that was never taken is refused", invented.reason === "Error(Contract, #16)", invented.reason);
-  await lie(3);
-  const hidden = await settle(borrower);
-  check("A hidden debt is refused", hidden.reason === "Error(Contract, #18)", hidden.reason);
-  const swapped = await invoke(lender, code.bad, bad, "change_code", { code: hash(code.account.wasm) });
-  check("A pool that swaps its code can't lend", (await read(lender, guard, "can_lend", address(bad))) === false);
-  const still = await guardRefuses("seize", { holder: bad, amount: units(COLLATERAL) });
-  check("Its loan's tokens stay protected", still.reason === "Error(Contract, #1)", still.reason);
-
   const B = "On a real Blend v2 pool";
-  const E = "A dishonest pool";
+  const E = "The company and a dishonest pool";
   return {
-    contracts: { blend: pool, adapter },
+    contracts: { blend: pool, adapter, blendGuard: guard },
     settled: settled.hash,
     amounts: { loan: LOAN, repaid },
     steps: [
       [B, "The company handed its powers to Covenant", handover.hash],
-      [B, "It approved the Blend adapter", approve.hash],
+      [B, "Covenant built the Blend adapter", built.hash],
       [B, "The borrower put 1,000 tokens in Blend and borrowed $700", loan.hash],
       [B, "The company tried to take the tokens out of Blend", refused.hash!],
+      [E, "The company tried to approve a dishonest pool", first.hash!],
+      [E, "The dishonest pool copied the honest pool's code", copied.hash],
+      [E, "The company tried to approve it again", again.hash!],
+      [E, "It tried to settle the loan through the dishonest pool", through.hash!],
+      [E, "It tried to take the tokens anyway", anyway.hash!],
       [B, "It repaid Blend and got the tokens", settled.hash],
-      [E, "An approved pool lent $700", badLoan.hash],
-      [E, "It claimed the debt was ten times bigger", inflated.hash!],
-      [E, "It claimed a debt from someone who never borrowed", invented.hash!],
-      [E, "It claimed nothing was owed, so the company could take the tokens for free", hidden.hash!],
-      [E, "It swapped its own code", swapped.hash],
-      [E, "The company tried to take the tokens after the swap", still.hash!],
     ] as [string, string, string][],
     names: {
       [guard]: "Guard",

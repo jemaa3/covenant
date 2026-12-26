@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import factory from "../src/factory.json" with { type: "json" };
 import lastRun from "../src/last-run.json" with { type: "json" };
 import { SCENES, transaction } from "../src/scene-data.ts";
 import hashes from "../src/wasm-hashes.json" with { type: "json" };
@@ -14,6 +15,21 @@ test("the recorded code hashes match the compiled contracts", () => {
     const real = createHash("sha256").update(readFileSync(at(`../../wasm/covenant_${name}.wasm`))).digest("hex");
     assert.equal(real, saved, name);
   }
+});
+
+/** The hash that one contract keeps of another, as its source says. */
+const pinned = (contract: string, constant: string) =>
+  new RegExp(`${constant}: \\[u8; 32\\] =\\s*hash\\("([0-9a-f]{64})"`).exec(readFileSync(at(`../../contracts/${contract}/src/lib.rs`), "utf8"))?.[1];
+
+test("each contract only builds the code we publish", () => {
+  assert.equal(pinned("factory", "GUARD_CODE"), hashes.guard);
+  assert.equal(pinned("guard", "POOL_CODE"), hashes.pool);
+  assert.equal(pinned("guard", "ADAPTER_CODE"), hashes.blend_adapter);
+  assert.equal(pinned("blend-adapter", "ACCOUNT_CODE"), hashes.blend_account);
+});
+
+test("the website builds with the factory from the recorded run", () => {
+  assert.equal(factory.id, lastRun.contracts.factory);
 });
 
 test("the Blend contracts are the official ones, unchanged", () => {

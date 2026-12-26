@@ -1,60 +1,96 @@
 {
   "date": "2026-12-26",
   "contracts": {
-    "guard": "CCHFPWOGWCBJ3JCZ6Z2EMJUHJ3TAPQZ3HIMESGNO2H7YVIIFEQXPDJDA",
-    "pool": "CAGUOBWDVO3J4BXA644RPO5OQZZ2CFRBQI5MZK7563EDV44EGYQTUWKR",
-    "token": "CAQ7GFW5ECUQJIH3DB2Z2JK6IHNFFWO2OS2NO44UKOS6D2EU3J5CNCKB",
-    "blend": "CBGVTR4FF6KXOOEGMNSBR473SBRT6U7K2VBYFQGYH4S36A7S2K2MESOF",
-    "adapter": "CAYVI7HLUIMCPLCIG3INYZAYXEK7ETAKYBYR7ZMGPC3K6LVXWQJQXFNY"
+    "factory": "CDWA4UTGDGFNXVQ4VUEBGZ3YJKOZBVBZKLG7PBVH6Z5SYNJMOG2WBVSG",
+    "guard": "CBXE33IQQATQM7BHUJ7LU5YYHTCZT56HOXBHA3FQ7ZGURLC6G4NRUTKK",
+    "pool": "CBGZEARUTQZEBAJAAHOURX73ABNZVVKCDDLIBY7EMSI5KR3O5HDUM3LI",
+    "token": "CBBFKG5CVG7IMBY34YH7HX4P43WJJP3KMZTS35QCPCDX62K5OHW5RUQH",
+    "blend": "CBKNXIQRTGKPDV5Q2AW7G3BCMQ6CLIEJQHSAJJ5WTJ37IQHHVAGVSSHU",
+    "adapter": "CBXJJKU44GUWUXXE4ZGJOZOCT6QRGPJ6KLZJZDGYMW7SNSUIQLCB2DZH",
+    "blendGuard": "CBQPYUSG3YM7LGLQNCNLXKJLSE3G3HSFUPUDYED5FXQF6RUJLEHFIBRW"
   },
-  "oldKey": "GDVP3P6OAMU3SUMXWIGVLJKGTMOHLOFTLV6X2ZEWZBQRGNAPFRJDUFRX",
+  "oldKey": "GB2M2VEDN32OL52USNAI4W2YV73J2SNLB2CJXIYHGP4R2XT2JBAXLXYZ",
   "transactions": {
-    "handover": "b9ed2b50850855eba4809bfb7e06812302832fe75068e19b85fd1816ab8b0cdf",
-    "lock": "ba72adaa8618ceef53f0c7065e8ac5fe2a5501a500d093f2e394f42ad4c5b955",
-    "plainLoan": "001e21422e9751b3d4fce9a3e277ef1719a4195c32b7c12e6f74fc22b21945ef",
-    "plainSeizure": "484893cd4e32ae36e6b6144f1f009c933e641b6025b6e89df5a312e4fd08c27e",
-    "loan": "125ba5bf33d360357038bd71101db40112f3bc9022c4e1559daa6a8677d0ab03",
-    "refused": "54be02c8dce249c63e8ce83254edf4f670edf0e98ae6323b0077e959c900b7be",
-    "settled": "a7abffa5148a4096d3804fbd08ef1f5099e7f99fba643ce32ed03e0f24bd13a8",
-    "defaultSale": "b8fd1f056277075523ee57536b903048552c5a301046ed17c84a216773116eca",
-    "blendSettled": "e8c9239fbf53e8b2bc5454bed31d7dcc72bc27668ec14a53f4dd4458e82e823e"
+    "handover": "0081266f656a258ed7744bffe5687a9e7320eb8aa14da20cb4d356bc084c1489",
+    "lock": "ee276217cfe4a6adbf96a6081473e7bc3a8f5878bec3661788f2cc7772383b4c",
+    "plainLoan": "f46970110cd7470949756ab4848e1fa9cbc96c268897926de490ea1b3ef97e6f",
+    "plainSeizure": "5c8b42625a59bb70d9cee07d03c8d6020e399bbe53318b29aa2c4e2cfbc32fb0",
+    "loan": "7f8ed81ed77f8d9c65e0f6c92c88950877c67551a0feb47f2809c7a8dbe34bae",
+    "refused": "31cb06e9c21896ba28679846570054fc37f50a76210da6c6c118403fe5820e25",
+    "settled": "faca4ff08bf7d66205d198f01ad53172f3463a27b419628e04951f374c9d67e3",
+    "defaultSale": "c33ca69093440510891033b3ab6d14edbdc39da9aef1b1ae023da3b449b4af95",
+    "blendSettled": "9f0487ff01b18d6ab04aad76bc163b282e312b7ef4d68d4dfcb41b2ac6b766bc"
   },
   "history": [
     {
       "group": "Setting up",
+      "what": "The Covenant factory built the guard",
+      "hash": "3478ea17fe5182a1113a1abf9b21c80fc9aeb846214b2e31db42c68ca2c02bd7",
+      "ok": true,
+      "call": "create_guard",
+      "contract": "CDWA4UTGDGFNXVQ4VUEBGZ3YJKOZBVBZKLG7PBVH6Z5SYNJMOG2WBVSG",
+      "ledger": 6452873,
+      "time": "2026-12-26T12:27:05.000Z",
+      "events": [
+        {
+          "from": "Other",
+          "name": "guard_created",
+          "data": "Fund token, guard Guard, issuer Company"
+        }
+      ]
+    },
+    {
+      "group": "Setting up",
+      "what": "The guard built the lending pool",
+      "hash": "a2e5fbd21f8ccb60680708ad5cdc8001a2130c6c4b43149c946291906c3c469e",
+      "ok": true,
+      "call": "create_pool",
+      "contract": "CBXE33IQQATQM7BHUJ7LU5YYHTCZT56HOXBHA3FQ7ZGURLC6G4NRUTKK",
+      "ledger": 6452875,
+      "time": "2026-12-26T12:27:15.000Z",
+      "events": [
+        {
+          "from": "Guard",
+          "name": "pool_changed",
+          "data": "Pool, approved true, open true"
+        }
+      ]
+    },
+    {
+      "group": "Setting up",
       "what": "The company handed its powers to Covenant",
-      "hash": "b9ed2b50850855eba4809bfb7e06812302832fe75068e19b85fd1816ab8b0cdf",
+      "hash": "0081266f656a258ed7744bffe5687a9e7320eb8aa14da20cb4d356bc084c1489",
       "ok": true,
       "call": "set_admin",
-      "contract": "CAQ7GFW5ECUQJIH3DB2Z2JK6IHNFFWO2OS2NO44UKOS6D2EU3J5CNCKB",
-      "ledger": 6452262,
-      "time": "2026-12-26T11:36:10.000Z",
+      "contract": "CBBFKG5CVG7IMBY34YH7HX4P43WJJP3KMZTS35QCPCDX62K5OHW5RUQH",
+      "ledger": 6452875,
+      "time": "2026-12-26T12:27:15.000Z",
       "events": [
         {
           "from": "Fund token",
           "name": "set_admin",
-          "data": "GDVP…UFRX, FUND, Guard"
+          "data": "GB2M…LXYZ, FUND, Guard"
         }
       ]
     },
     {
       "group": "Setting up",
       "what": "The company locked its old key",
-      "hash": "ba72adaa8618ceef53f0c7065e8ac5fe2a5501a500d093f2e394f42ad4c5b955",
+      "hash": "ee276217cfe4a6adbf96a6081473e7bc3a8f5878bec3661788f2cc7772383b4c",
       "ok": true,
       "call": "set_options",
-      "ledger": 6452263,
-      "time": "2026-12-26T11:36:15.000Z",
+      "ledger": 6452876,
+      "time": "2026-12-26T12:27:20.000Z",
       "events": []
     },
     {
       "group": "Without Covenant",
       "what": "The lender got 1,000 tokens as security",
-      "hash": "001e21422e9751b3d4fce9a3e277ef1719a4195c32b7c12e6f74fc22b21945ef",
+      "hash": "f46970110cd7470949756ab4848e1fa9cbc96c268897926de490ea1b3ef97e6f",
       "ok": true,
       "call": "payment",
-      "ledger": 6452265,
-      "time": "2026-12-26T11:36:25.000Z",
+      "ledger": 6452878,
+      "time": "2026-12-26T12:27:30.000Z",
       "events": [
         {
           "from": "Ordinary token",
@@ -71,11 +107,11 @@
     {
       "group": "Without Covenant",
       "what": "The company took them all back",
-      "hash": "484893cd4e32ae36e6b6144f1f009c933e641b6025b6e89df5a312e4fd08c27e",
+      "hash": "5c8b42625a59bb70d9cee07d03c8d6020e399bbe53318b29aa2c4e2cfbc32fb0",
       "ok": true,
       "call": "clawback",
-      "ledger": 6452266,
-      "time": "2026-12-26T11:36:30.000Z",
+      "ledger": 6452880,
+      "time": "2026-12-26T12:27:40.000Z",
       "events": [
         {
           "from": "Ordinary token",
@@ -87,12 +123,12 @@
     {
       "group": "With Covenant",
       "what": "The borrower took out the same loan",
-      "hash": "125ba5bf33d360357038bd71101db40112f3bc9022c4e1559daa6a8677d0ab03",
+      "hash": "7f8ed81ed77f8d9c65e0f6c92c88950877c67551a0feb47f2809c7a8dbe34bae",
       "ok": true,
       "call": "borrow",
-      "contract": "CAGUOBWDVO3J4BXA644RPO5OQZZ2CFRBQI5MZK7563EDV44EGYQTUWKR",
-      "ledger": 6452265,
-      "time": "2026-12-26T11:36:25.000Z",
+      "contract": "CBGZEARUTQZEBAJAAHOURX73ABNZVVKCDDLIBY7EMSI5KR3O5HDUM3LI",
+      "ledger": 6452878,
+      "time": "2026-12-26T12:27:30.000Z",
       "events": [
         {
           "from": "Fund token",
@@ -119,48 +155,48 @@
     {
       "group": "With Covenant",
       "what": "The company tried to take the tokens",
-      "hash": "54be02c8dce249c63e8ce83254edf4f670edf0e98ae6323b0077e959c900b7be",
+      "hash": "31cb06e9c21896ba28679846570054fc37f50a76210da6c6c118403fe5820e25",
       "ok": false,
       "call": "seize",
-      "contract": "CCHFPWOGWCBJ3JCZ6Z2EMJUHJ3TAPQZ3HIMESGNO2H7YVIIFEQXPDJDA",
+      "contract": "CBXE33IQQATQM7BHUJ7LU5YYHTCZT56HOXBHA3FQ7ZGURLC6G4NRUTKK",
       "error": 1,
-      "ledger": 6452268,
-      "time": "2026-12-26T11:36:40.000Z",
+      "ledger": 6452881,
+      "time": "2026-12-26T12:27:45.000Z",
       "events": []
     },
     {
       "group": "With Covenant",
       "what": "It tried to freeze the pool",
-      "hash": "ce5f15ba4f7da03e56d5abd8dfbf83ac7fc86df57f946fc2755059619afef773",
+      "hash": "a5252fa3d5f045ff7ee62f5946e55b0e381f422a909e0594db6955667d9b5e69",
       "ok": false,
       "call": "set_frozen",
-      "contract": "CCHFPWOGWCBJ3JCZ6Z2EMJUHJ3TAPQZ3HIMESGNO2H7YVIIFEQXPDJDA",
+      "contract": "CBXE33IQQATQM7BHUJ7LU5YYHTCZT56HOXBHA3FQ7ZGURLC6G4NRUTKK",
       "error": 1,
-      "ledger": 6452271,
-      "time": "2026-12-26T11:36:55.000Z",
+      "ledger": 6452883,
+      "time": "2026-12-26T12:27:55.000Z",
       "events": []
     },
     {
       "group": "With Covenant",
       "what": "It tried to end the pool's protection",
-      "hash": "ffd04ca74831e7917adf45a1e514937847b39ceae9c64706ec1381f1576e49e6",
+      "hash": "7ad6532d8a161fde93bd66cd938303733538332526e9f38710bc44bfaf9450b4",
       "ok": false,
       "call": "remove_pool",
-      "contract": "CCHFPWOGWCBJ3JCZ6Z2EMJUHJ3TAPQZ3HIMESGNO2H7YVIIFEQXPDJDA",
+      "contract": "CBXE33IQQATQM7BHUJ7LU5YYHTCZT56HOXBHA3FQ7ZGURLC6G4NRUTKK",
       "error": 7,
-      "ledger": 6452272,
-      "time": "2026-12-26T11:37:00.000Z",
+      "ledger": 6452884,
+      "time": "2026-12-26T12:28:00.000Z",
       "events": []
     },
     {
       "group": "With Covenant",
       "what": "It repaid the lender and got the tokens",
-      "hash": "a7abffa5148a4096d3804fbd08ef1f5099e7f99fba643ce32ed03e0f24bd13a8",
+      "hash": "faca4ff08bf7d66205d198f01ad53172f3463a27b419628e04951f374c9d67e3",
       "ok": true,
       "call": "repay_and_seize",
-      "contract": "CCHFPWOGWCBJ3JCZ6Z2EMJUHJ3TAPQZ3HIMESGNO2H7YVIIFEQXPDJDA",
-      "ledger": 6452274,
-      "time": "2026-12-26T11:37:10.000Z",
+      "contract": "CBXE33IQQATQM7BHUJ7LU5YYHTCZT56HOXBHA3FQ7ZGURLC6G4NRUTKK",
+      "ledger": 6452886,
+      "time": "2026-12-26T12:28:10.000Z",
       "events": [
         {
           "from": "Test dollars",
@@ -192,12 +228,12 @@
     {
       "group": "A borrower who never repays",
       "what": "Another borrower took out a loan",
-      "hash": "f237b4e5054bdd2ce9205e6d57772a42e15b5d007284cbec73bc486b6f648e5e",
+      "hash": "73aa63e736810e626a0478825148d37e29f0156662373c6044764909bc0ea009",
       "ok": true,
       "call": "borrow",
-      "contract": "CBTVNORXUX26LO6EWSRRRO3L5ESXAF5KLG3S4K6ZJEHZJCQ2AL3OANMY",
-      "ledger": 6452265,
-      "time": "2026-12-26T11:36:25.000Z",
+      "contract": "CAUZCDAMIYENPOKV2RNA5JSTPJBKJIVNFM5YQHFQGD5ISDUNHJXRCN6W",
+      "ledger": 6452876,
+      "time": "2026-12-26T12:27:20.000Z",
       "events": [
         {
           "from": "Fund token",
@@ -224,12 +260,12 @@
     {
       "group": "A borrower who never repays",
       "what": "The borrower repaid $100, then stopped",
-      "hash": "83098f19240e3188d52333a51572e48503951847adcc96b737f5994aa56a61aa",
+      "hash": "7ac71888d8f4e6673baeaf824d76392abc55f5d138c93cc95639dac35c5f6dca",
       "ok": true,
       "call": "repay_part",
-      "contract": "CBTVNORXUX26LO6EWSRRRO3L5ESXAF5KLG3S4K6ZJEHZJCQ2AL3OANMY",
-      "ledger": 6452266,
-      "time": "2026-12-26T11:36:30.000Z",
+      "contract": "CAUZCDAMIYENPOKV2RNA5JSTPJBKJIVNFM5YQHFQGD5ISDUNHJXRCN6W",
+      "ledger": 6452877,
+      "time": "2026-12-26T12:27:25.000Z",
       "events": [
         {
           "from": "Test dollars",
@@ -251,24 +287,24 @@
     {
       "group": "A borrower who never repays",
       "what": "The company tried to take the overdue tokens",
-      "hash": "718ec9608f3789811ba64e86f323d7be506d0b6bc64b8c0ea982efe9146d9442",
+      "hash": "f4fafdf800d28ad368e402fc2c13b8b67abdba6050e1fa8a4e454fdc7bb6b7b5",
       "ok": false,
       "call": "seize",
-      "contract": "CD5SKRIJUGN7SBZ5DR6K3TGWFYXZLB7NEWAYFWDIH226AHOJYPHIN5H3",
+      "contract": "CDNTULDW4AN4MIZPE3LY5BVLA4OG6SF6ICJASO2UAECORB764EM52SLG",
       "error": 1,
-      "ledger": 6452278,
-      "time": "2026-12-26T11:37:30.000Z",
+      "ledger": 6452889,
+      "time": "2026-12-26T12:28:25.000Z",
       "events": []
     },
     {
       "group": "A borrower who never repays",
       "what": "A buyer paid the lender and got tokens worth 5% more",
-      "hash": "b8fd1f056277075523ee57536b903048552c5a301046ed17c84a216773116eca",
+      "hash": "c33ca69093440510891033b3ab6d14edbdc39da9aef1b1ae023da3b449b4af95",
       "ok": true,
       "call": "buy_defaulted",
-      "contract": "CBTVNORXUX26LO6EWSRRRO3L5ESXAF5KLG3S4K6ZJEHZJCQ2AL3OANMY",
-      "ledger": 6452280,
-      "time": "2026-12-26T11:37:40.000Z",
+      "contract": "CAUZCDAMIYENPOKV2RNA5JSTPJBKJIVNFM5YQHFQGD5ISDUNHJXRCN6W",
+      "ledger": 6452892,
+      "time": "2026-12-26T12:28:40.000Z",
       "events": [
         {
           "from": "Test dollars",
@@ -295,12 +331,12 @@
     {
       "group": "A borrower who never repays",
       "what": "The borrower collected what was left",
-      "hash": "4dab653b123bc8818452382808348d7d33049fd28f57279ff53574a90a2a6a81",
+      "hash": "9b5a6e2c00529c31b88ed2b1d7349032145d441d696f76d5a6ef233a7e630e19",
       "ok": true,
       "call": "withdraw_collateral",
-      "contract": "CBTVNORXUX26LO6EWSRRRO3L5ESXAF5KLG3S4K6ZJEHZJCQ2AL3OANMY",
-      "ledger": 6452281,
-      "time": "2026-12-26T11:37:45.000Z",
+      "contract": "CAUZCDAMIYENPOKV2RNA5JSTPJBKJIVNFM5YQHFQGD5ISDUNHJXRCN6W",
+      "ledger": 6452893,
+      "time": "2026-12-26T12:28:45.000Z",
       "events": [
         {
           "from": "Fund token",
@@ -312,29 +348,29 @@
     {
       "group": "On a real Blend v2 pool",
       "what": "The company handed its powers to Covenant",
-      "hash": "377d6d8c11d7aa85b58df59560bff6811db8a764b68e176b3f51e64b4f0184bb",
+      "hash": "29cc7e68ae5cee942a6e808463b30ab776c5f8a324e27b309cb38032d4ac9963",
       "ok": true,
       "call": "set_admin",
-      "contract": "CCBSKFHQB66DMIW26SPNLOKXQJMMCNXMDUPU434ETYEBPACTJY3RABWW",
-      "ledger": 6452264,
-      "time": "2026-12-26T11:36:20.000Z",
+      "contract": "CC2AS7GFGZHOCYLQQ65KQSIFAYSYW6S3H7QE5CMXSVUTDYRML2R6PWXF",
+      "ledger": 6452876,
+      "time": "2026-12-26T12:27:20.000Z",
       "events": [
         {
           "from": "Fund token",
           "name": "set_admin",
-          "data": "GDT7…TGX6, FUND, Guard"
+          "data": "GD7A…EU5Z, FUND, Guard"
         }
       ]
     },
     {
       "group": "On a real Blend v2 pool",
-      "what": "It approved the Blend adapter",
-      "hash": "1ab87faf05a05f3f6dfefc6075f850aec4cbd310e5ebdf0accb12af3839d23ad",
+      "what": "Covenant built the Blend adapter",
+      "hash": "be5fba45aa397aa3ff30633ba157666ed4fc1642ce35d0602e14137a895489fb",
       "ok": true,
-      "call": "approve_pool",
-      "contract": "CA63QBDIVIQFKTF4W6YSCAH7GQRGAI522RDIOIZHXQGOJGZRCE5TV7XP",
-      "ledger": 6452291,
-      "time": "2026-12-26T11:38:35.000Z",
+      "call": "create_blend_adapter",
+      "contract": "CBQPYUSG3YM7LGLQNCNLXKJLSE3G3HSFUPUDYED5FXQF6RUJLEHFIBRW",
+      "ledger": 6452896,
+      "time": "2026-12-26T12:29:00.000Z",
       "events": [
         {
           "from": "Guard",
@@ -346,22 +382,22 @@
     {
       "group": "On a real Blend v2 pool",
       "what": "The borrower put 1,000 tokens in Blend and borrowed $700",
-      "hash": "67abd49be6d6c73b70988f7c06d7ce5ec2badca84b53c0ba2d892a2ee18ebdd5",
+      "hash": "e105ca2acbb502e66fb1f8340ab964ee1a8f52aa568c5005a0c27026cb55befc",
       "ok": true,
       "call": "borrow",
-      "contract": "CAYVI7HLUIMCPLCIG3INYZAYXEK7ETAKYBYR7ZMGPC3K6LVXWQJQXFNY",
-      "ledger": 6452292,
-      "time": "2026-12-26T11:38:40.000Z",
+      "contract": "CBXJJKU44GUWUXXE4ZGJOZOCT6QRGPJ6KLZJZDGYMW7SNSUIQLCB2DZH",
+      "ledger": 6452897,
+      "time": "2026-12-26T12:29:05.000Z",
       "events": [
         {
           "from": "Blend pool",
           "name": "supply_collateral",
-          "data": "Fund token, CAAX…YC34"
+          "data": "Fund token, CBB7…6IY5"
         },
         {
           "from": "Blend pool",
           "name": "borrow",
-          "data": "Test dollars, CAAX…YC34"
+          "data": "Test dollars, CBB7…6IY5"
         },
         {
           "from": "Fund token",
@@ -381,36 +417,101 @@
         {
           "from": "Blend adapter",
           "name": "borrowed",
-          "data": "Borrower, account CAAX…YC34, collateral 1,000, principal 700"
+          "data": "Borrower, account CBB7…6IY5, collateral 1,000, principal 700"
         }
       ]
     },
     {
       "group": "On a real Blend v2 pool",
       "what": "The company tried to take the tokens out of Blend",
-      "hash": "e28ffe1f55b7956d436ee0a46a4bc905dc8ed789be38d44749c31406f70d0298",
+      "hash": "eba8e8fb1e32beec3e1b2c3128b8a442fc38ca62197980394a485e353d023be2",
       "ok": false,
       "call": "seize",
-      "contract": "CA63QBDIVIQFKTF4W6YSCAH7GQRGAI522RDIOIZHXQGOJGZRCE5TV7XP",
+      "contract": "CBQPYUSG3YM7LGLQNCNLXKJLSE3G3HSFUPUDYED5FXQF6RUJLEHFIBRW",
       "error": 1,
-      "ledger": 6452294,
-      "time": "2026-12-26T11:38:50.000Z",
+      "ledger": 6452898,
+      "time": "2026-12-26T12:29:10.000Z",
+      "events": []
+    },
+    {
+      "group": "The company and a dishonest pool",
+      "what": "The company tried to approve a dishonest pool",
+      "hash": "3ab97718a7749675740122dc10f0d272685ee6e7afaf3a118b5b9403719b8a93",
+      "ok": false,
+      "call": "approve_pool",
+      "contract": "CBQPYUSG3YM7LGLQNCNLXKJLSE3G3HSFUPUDYED5FXQF6RUJLEHFIBRW",
+      "error": 21,
+      "ledger": 6452901,
+      "time": "2026-12-26T12:29:25.000Z",
+      "events": []
+    },
+    {
+      "group": "The company and a dishonest pool",
+      "what": "The dishonest pool copied the honest pool's code",
+      "hash": "a04004d2b7335863a6f8ace3ef11eb18b4d1586a7500c6634da39318fcf450e7",
+      "ok": true,
+      "call": "change_code",
+      "contract": "CD2XSYDHLXR5OS36XRT3UQBP67CMPRKKLGKERXA6LU3EGYSJJGWO76O6",
+      "ledger": 6452902,
+      "time": "2026-12-26T12:29:30.000Z",
+      "events": [
+        {
+          "from": "Dishonest pool",
+          "name": "executable_update",
+          "data": ""
+        }
+      ]
+    },
+    {
+      "group": "The company and a dishonest pool",
+      "what": "The company tried to approve it again",
+      "hash": "cf233c12b6c57650562ae3bc2bb8eced17294381c52daba94cb7ffae94a2eec6",
+      "ok": false,
+      "call": "approve_pool",
+      "contract": "CBQPYUSG3YM7LGLQNCNLXKJLSE3G3HSFUPUDYED5FXQF6RUJLEHFIBRW",
+      "error": 21,
+      "ledger": 6452903,
+      "time": "2026-12-26T12:29:35.000Z",
+      "events": []
+    },
+    {
+      "group": "The company and a dishonest pool",
+      "what": "It tried to settle the loan through the dishonest pool",
+      "hash": "22de7e0e56822909abf8f2f0e25122c7565fe2692cc5eb15e49a2e00bc236bc0",
+      "ok": false,
+      "call": "repay_and_seize",
+      "contract": "CBQPYUSG3YM7LGLQNCNLXKJLSE3G3HSFUPUDYED5FXQF6RUJLEHFIBRW",
+      "error": 3,
+      "ledger": 6452904,
+      "time": "2026-12-26T12:29:40.000Z",
+      "events": []
+    },
+    {
+      "group": "The company and a dishonest pool",
+      "what": "It tried to take the tokens anyway",
+      "hash": "6b869b68a37512f9d351cc392094dd5e7e7025b53109f77796a039301a24e3f2",
+      "ok": false,
+      "call": "seize",
+      "contract": "CBQPYUSG3YM7LGLQNCNLXKJLSE3G3HSFUPUDYED5FXQF6RUJLEHFIBRW",
+      "error": 1,
+      "ledger": 6452905,
+      "time": "2026-12-26T12:29:45.000Z",
       "events": []
     },
     {
       "group": "On a real Blend v2 pool",
       "what": "It repaid Blend and got the tokens",
-      "hash": "e8c9239fbf53e8b2bc5454bed31d7dcc72bc27668ec14a53f4dd4458e82e823e",
+      "hash": "9f0487ff01b18d6ab04aad76bc163b282e312b7ef4d68d4dfcb41b2ac6b766bc",
       "ok": true,
       "call": "repay_and_seize",
-      "contract": "CA63QBDIVIQFKTF4W6YSCAH7GQRGAI522RDIOIZHXQGOJGZRCE5TV7XP",
-      "ledger": 6452296,
-      "time": "2026-12-26T11:39:00.000Z",
+      "contract": "CBQPYUSG3YM7LGLQNCNLXKJLSE3G3HSFUPUDYED5FXQF6RUJLEHFIBRW",
+      "ledger": 6452906,
+      "time": "2026-12-26T12:29:50.000Z",
       "events": [
         {
           "from": "Blend pool",
           "name": "repay",
-          "data": "Test dollars, CAAX…YC34"
+          "data": "Test dollars, CBB7…6IY5"
         },
         {
           "from": "Test dollars",
@@ -420,17 +521,17 @@
         {
           "from": "Test dollars",
           "name": "transfer",
-          "data": "Blend pool, Blend adapter, USD, 0.0099914"
+          "data": "Blend pool, Blend adapter, USD, 0.0099806"
         },
         {
           "from": "Test dollars",
           "name": "transfer",
-          "data": "Blend adapter, Company, USD, 0.0099914"
+          "data": "Blend adapter, Company, USD, 0.0099806"
         },
         {
           "from": "Blend adapter",
           "name": "repaid",
-          "data": "Borrower, amount 700.0000086, payer Company"
+          "data": "Borrower, amount 700.0000194, payer Company"
         },
         {
           "from": "Guard",
@@ -440,7 +541,7 @@
         {
           "from": "Blend pool",
           "name": "withdraw_collateral",
-          "data": "Fund token, CAAX…YC34"
+          "data": "Fund token, CBB7…6IY5"
         },
         {
           "from": "Fund token",
@@ -455,101 +556,9 @@
         {
           "from": "Guard",
           "name": "repaid_and_seized",
-          "data": "Blend adapter, Borrower, repaid 700.0000086, seized 1,000"
+          "data": "Blend adapter, Borrower, repaid 700.0000194, seized 1,000"
         }
       ]
-    },
-    {
-      "group": "A dishonest pool",
-      "what": "An approved pool lent $700",
-      "hash": "af2c9a0b11d28753ee5d7d286a6ca8340b86945e268648c15f9c03f13dc20a07",
-      "ok": true,
-      "call": "borrow",
-      "contract": "CATMPISG6LK2I5FQAZQZPWJRI7SX4HBHJQW3665EO6H64WG3EB3GQEWC",
-      "ledger": 6452302,
-      "time": "2026-12-26T11:39:30.000Z",
-      "events": [
-        {
-          "from": "Fund token",
-          "name": "transfer",
-          "data": "Borrower, Dishonest pool, FUND, 1,000"
-        },
-        {
-          "from": "Test dollars",
-          "name": "transfer",
-          "data": "Dishonest pool, Borrower, USD, 700"
-        },
-        {
-          "from": "Guard",
-          "name": "loan_recorded",
-          "data": "Dishonest pool, Borrower, principal 700"
-        }
-      ]
-    },
-    {
-      "group": "A dishonest pool",
-      "what": "It claimed the debt was ten times bigger",
-      "hash": "54783c63204f187a7f3bbfb822106029bedf62cf52469d0f89e28cc80f122409",
-      "ok": false,
-      "call": "repay_and_seize",
-      "contract": "CA63QBDIVIQFKTF4W6YSCAH7GQRGAI522RDIOIZHXQGOJGZRCE5TV7XP",
-      "error": 17,
-      "ledger": 6452306,
-      "time": "2026-12-26T11:39:50.000Z",
-      "events": []
-    },
-    {
-      "group": "A dishonest pool",
-      "what": "It claimed a debt from someone who never borrowed",
-      "hash": "b41d9e5ce29f0ea914f501926daaf2d1ca2d9fe3afa1fd12bd3e48dab6fd453a",
-      "ok": false,
-      "call": "repay_and_seize",
-      "contract": "CA63QBDIVIQFKTF4W6YSCAH7GQRGAI522RDIOIZHXQGOJGZRCE5TV7XP",
-      "error": 16,
-      "ledger": 6452309,
-      "time": "2026-12-26T11:40:05.000Z",
-      "events": []
-    },
-    {
-      "group": "A dishonest pool",
-      "what": "It claimed nothing was owed, so the company could take the tokens for free",
-      "hash": "5916dd583f4aff2f6399a525702caaaf948c4f9edd21a64748b18bbe41b69483",
-      "ok": false,
-      "call": "repay_and_seize",
-      "contract": "CA63QBDIVIQFKTF4W6YSCAH7GQRGAI522RDIOIZHXQGOJGZRCE5TV7XP",
-      "error": 18,
-      "ledger": 6452312,
-      "time": "2026-12-26T11:40:20.000Z",
-      "events": []
-    },
-    {
-      "group": "A dishonest pool",
-      "what": "It swapped its own code",
-      "hash": "a57a0737427faa8d3ebaee1efa5811342cf74d9ca805128f34e243c3df8c2887",
-      "ok": true,
-      "call": "change_code",
-      "contract": "CATMPISG6LK2I5FQAZQZPWJRI7SX4HBHJQW3665EO6H64WG3EB3GQEWC",
-      "ledger": 6452313,
-      "time": "2026-12-26T11:40:25.000Z",
-      "events": [
-        {
-          "from": "Dishonest pool",
-          "name": "executable_update",
-          "data": ""
-        }
-      ]
-    },
-    {
-      "group": "A dishonest pool",
-      "what": "The company tried to take the tokens after the swap",
-      "hash": "fd46fb06ca2d20085800f2e433c6e7c5de950b1923fab5d70698d7972d45a2ee",
-      "ok": false,
-      "call": "seize",
-      "contract": "CA63QBDIVIQFKTF4W6YSCAH7GQRGAI522RDIOIZHXQGOJGZRCE5TV7XP",
-      "error": 1,
-      "ledger": 6452316,
-      "time": "2026-12-26T11:40:40.000Z",
-      "events": []
     }
   ],
   "balances": {
@@ -583,6 +592,6 @@
   },
   "blend": {
     "loan": 700,
-    "repaid": 700.0000086
+    "repaid": 700.0000194000004
   }
 }

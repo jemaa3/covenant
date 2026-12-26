@@ -1,7 +1,7 @@
 /** Checks our claims against the Stellar test network, from the visitor's own browser. */
 import { EXPLORER, button, element, link, short } from "./dom.ts";
 import lastRun from "./last-run.json";
-import { contractFacts, getJson, isLocked, type Account } from "./ledger.ts";
+import { builtBy, contractFacts, getJson, isLocked, type Account } from "./ledger.ts";
 import { patient } from "./network.ts";
 import tests from "./test-results.json";
 import wasm from "./wasm-hashes.json";
@@ -16,10 +16,9 @@ const HISTORY = lastRun.history as Entry[];
 /** What the guard's error numbers mean. The full list is in the docs. */
 const ERRORS: Record<number, string> = {
   1: "These tokens protect a loan.",
+  3: "Covenant hasn't approved this pool.",
   7: "The pool is still open, so its protection can't be removed.",
-  16: "Covenant has no record of this loan.",
-  17: "The pool claims more than the loan and the agreed interest.",
-  18: "The pool claims less than Covenant's own record.",
+  21: "Covenant didn't build this pool, so it won't approve it.",
 };
 
 /** The official Blend v2 pool code, as published in blend-contract-sdk 2.25.0. */
@@ -33,16 +32,24 @@ interface Claim {
 
 const CONTRACTS: { name: string; claim: string; id: string; path?: string; holds: () => Promise<boolean> }[] = [
   {
+    name: "Covenant factory",
+    claim: "Builds every guard, from the code in our repository",
+    id: c.factory,
+    holds: async () => (await contractFacts(RPC, c.factory))?.codeHash === wasm.factory,
+  },
+  {
     name: "Covenant guard",
-    claim: "Runs the code in our repository",
+    claim: "Built by the factory, so nothing was planted in it",
     id: c.guard,
-    holds: async () => (await contractFacts(RPC, c.guard))?.codeHash === wasm.guard,
+    holds: async () =>
+      (await contractFacts(RPC, c.guard))?.codeHash === wasm.guard && (await builtBy(RPC, c.factory, "Guard", c.guard)),
   },
   {
     name: "Lending pool",
-    claim: "Runs the code in our repository",
+    claim: "Built by the guard, from the code in our repository",
     id: c.pool,
-    holds: async () => (await contractFacts(RPC, c.pool))?.codeHash === wasm.pool,
+    holds: async () =>
+      (await contractFacts(RPC, c.pool))?.codeHash === wasm.pool && (await builtBy(RPC, c.guard, "Built", c.pool)),
   },
   {
     name: "Blend pool",
@@ -52,9 +59,11 @@ const CONTRACTS: { name: string; claim: string; id: string; path?: string; holds
   },
   {
     name: "Blend adapter",
-    claim: "Runs the code in our repository",
+    claim: "Built by its guard, from the code in our repository",
     id: c.adapter,
-    holds: async () => (await contractFacts(RPC, c.adapter))?.codeHash === wasm.blend_adapter,
+    holds: async () =>
+      (await contractFacts(RPC, c.adapter))?.codeHash === wasm.blend_adapter &&
+      (await builtBy(RPC, c.blendGuard, "Built", c.adapter)),
   },
   {
     name: "Token",
@@ -142,7 +151,7 @@ function staged() {
   add("Staged", "The company, lenders, borrowers and buyer are test accounts that we control. The tokens and dollars are worthless.");
   add("Staged", "Prices. Our own pool uses a fixed price. In the Blend pool, a price feed we set by hand says $1.");
   add("Replayed", "The demo shows a saved run, unless you press Run it live. Each step links to its transaction.");
-  add("Tests only", "A pool that keeps the lender's money, and a Blend liquidation. Both run against the real code on a simulated ledger, not on the test network.");
+  add("Tests only", "What Covenant would do if a dishonest pool ever got in, and a Blend liquidation. Both run against the real code on a simulated ledger, not on the test network.");
   return list;
 }
 

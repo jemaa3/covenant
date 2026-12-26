@@ -1,6 +1,6 @@
 # Project audit
 
-Our own review of our own code. This is **not** an independent security audit. There were two rounds: 25 December 2026 (commit `0c5d425`) and 26 December 2026 (commit `339cb36`).
+Our own review of our own code. This is **not** an independent security audit. There were three rounds: one on 25 December 2026 (commit `0c5d425`) and two on 26 December 2026 (commits `339cb36` and `e3de944`).
 
 ## What was real and what was simulated
 
@@ -12,6 +12,30 @@ Our own review of our own code. This is **not** an independent security audit. T
 | Lending, Wallet, Token check, Proof | Real network calls from the visitor's browser |
 | Backend | There isn't one. The site has no server, database or stored secrets |
 | Tokens, dollars, buyers | Test assets. The buyer in Lending is a test account that we control |
+
+## Third round: 26 December 2026
+
+| # | Severity | Finding | Outcome |
+| --- | --- | --- | --- |
+| 13 | **High** | A company and a dishonest pool, working together, could cheat that pool's lender | Fixed |
+| 14 | **High** | A contract can plant false records, then switch to trusted code. Its code hash looks right | Fixed |
+| 15 | Medium | A dishonest pool operator on Blend can harm that pool's lenders | **Not fixed.** Outside Covenant |
+
+**Why 13 was possible.** The company could approve any pool, including one it wrote itself. A pool holds the tokens and the lender's money, so dishonest code can give both away. No check on what a pool *says* can prevent that.
+
+**First idea: a list of allowed code.** The guard would only approve pools whose code hash it knows. While writing it we found 14: a contract can start as something else, store a loan that never happened, and then upgrade to the honest code. The hash would match, and the false loan would still be there.
+
+**The fix.** The guard builds every pool itself, from code hashes fixed in its own source. A new contract starts empty, so nothing can be planted. `approve_pool` only brings back a pool that the guard built.
+
+The same trick works one level up: a company could deploy a guard that started as something else. So a small factory contract builds the guards. Nobody owns it, and it can't be changed. `token_of` tells a lender whether a guard is genuine.
+
+Our own website had the same weakness. Token check called any contract with the guard's code "Protected by Covenant". It now asks the factory, and warns about a copy. We deployed a real look-alike on the test network to check this.
+
+The attacks are now tests: `a_company_and_a_dishonest_pool_cannot_work_together`, `a_dishonest_pool_that_switches_to_honest_code_is_refused` and `a_guard_from_elsewhere_is_not_vouched_for`. The first two also run on the test network.
+
+**What it costs.** A company can't connect a new kind of lending pool on its own. That needs a new version of the guard.
+
+**Why 15 remains.** On Blend, the lenders' money is in Blend's own pool. Whoever runs that pool chooses its price feed, and a false price can harm its lenders with or without Covenant. The adapter refuses a pool that doesn't run Blend's official code, but it can't see what a contract ran before. Use pools that Blend itself lists.
 
 ## Second round: 26 December 2026
 
@@ -35,17 +59,16 @@ Our own review of our own code. This is **not** an independent security audit. T
 | 10 | **High** | A pool could keep the repayment instead of passing it to the lender | Fixed |
 | 11 | Medium | A pool's code could change after the company had reviewed it | Fixed |
 | 12 | Medium | Leaving Covenant depended on what each pool said about its loans | Fixed |
-| 13 | Medium | An approved pool can close its own loans early | **Not fixed.** Documented and tested |
 
 **How 8 to 12 were fixed.** The guard now keeps its own record of every loan.
 
 - A pool reports a loan when it opens. The borrower has to sign, so nobody can be given a debt they didn't take.
 - When the company settles, the debt must be at least the recorded amount, and at most that plus the interest the company agreed to when it approved the pool.
 - The guard measures the lender's balance before and after the payment, instead of believing the pool.
-- It remembers the hash of the code each pool ran when it was approved. If that changes, the pool can't open or close loans, and its tokens stay protected.
+- It remembers the hash of each pool's code. If that changed, the pool couldn't open or close loans, and its tokens would stay protected.
 - Leaving and removing a pool use the guard's own count of open loans.
 
-**Why 13 remains.** Some code has to be able to say that a loan was repaid, and that code is the pool. So a dishonest pool and the company, working together, can still release that pool's tokens. Two tests show it: `known_limit_a_pool_can_give_up_its_own_loans` and `known_limit_a_company_and_a_dishonest_pool_can_work_together`. Lenders have to read a pool's code. The guard's `pool` function shows the hash of the approved code, so they can check that it's the code they read.
+One limit was left after this round. The third round, above, removed it.
 
 ## First round: 25 December 2026
 
@@ -74,7 +97,7 @@ Leaving Covenant and coming back had the same effect.
 
 ### 2. Approving a wrong address blocked the exit
 
-An ordinary wallet can't answer the guard's questions, so one typing mistake would have trapped the company. **Fix.** `approve_pool` asks the address which guard it reports to, and refuses it unless the answer is this one.
+An ordinary wallet can't answer the guard's questions, so one typing mistake would have trapped the company. **Fix.** `approve_pool` refuses any address that the guard didn't build a pool at.
 
 ### 3. No way to change the working key
 
@@ -88,7 +111,6 @@ An ordinary wallet can't answer the guard's questions, so one typing mistake wou
 | Double repayment, double seizure | Already refused, and covered by tests |
 | Upgrade function | There is none, on purpose. Nobody can change the rule after lenders rely on it |
 | Emergency override | Would be a way around the rule, so there is none |
-| Pools that can be upgraded | They stop working with the guard when their code changes. Use pools without an upgrade function |
 
 ## Known limits
 

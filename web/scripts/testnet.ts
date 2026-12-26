@@ -1,12 +1,11 @@
 /**
- * Uploads both contracts to the test network, then plays the whole demo and
+ * Uploads the contracts to the test network, then plays the whole demo and
  * checks every result. Writes the transaction links to src/last-run.json.
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { Keypair, Operation, hash, nativeToScVal } from "@stellar/stellar-sdk";
+import { Address, Keypair, Operation, hash, nativeToScVal, scValToNative } from "@stellar/stellar-sdk";
 import { PASSPHRASE, address, callRefused, contractKeys, fundFromFaucet, read, soroban, toHex } from "../src/network.ts";
 import type { Market } from "../src/demo.ts";
-import { playBlend } from "./blend.ts";
 import { history } from "./history.ts";
 
 const started = Date.now();
@@ -14,7 +13,7 @@ const src = new URL("../src/", import.meta.url);
 const load = (name: string) => readFileSync(new URL(`../../wasm/covenant_${name}.wasm`, import.meta.url));
 const save = (name: string, data: unknown) => writeFileSync(new URL(name, src), `${JSON.stringify(data, null, 2)}\n`);
 
-const NAMES = ["guard", "pool", "blend_adapter", "blend_account", "bad_pool", "test_oracle"] as const;
+const NAMES = ["factory", "guard", "pool", "blend_adapter", "blend_account", "bad_pool", "test_oracle"] as const;
 const code = Object.fromEntries(NAMES.map((name) => [name, load(name)])) as Record<(typeof NAMES)[number], Buffer>;
 save("wasm-hashes.json", Object.fromEntries(NAMES.map((name) => [name, toHex(hash(code[name]))])));
 
@@ -26,7 +25,21 @@ await Promise.all(
   }),
 );
 
-// Imported late, because it reads the hashes written above.
+// One factory for everyone. It builds every guard, here and on the website.
+const founder = Keypair.random();
+await fundFromFaucet(founder);
+const made = await soroban(
+  founder,
+  Operation.createCustomContract({
+    address: new Address(founder.publicKey()),
+    wasmHash: hash(code.factory),
+    salt: crypto.getRandomValues(new Uint8Array(32)),
+  }),
+);
+const factory = scValToNative(made.value!) as string;
+save("factory.json", { id: factory });
+
+// Imported late, because it reads the files written above.
 const demo = await import("../src/demo.ts");
 /** What the second borrower repays before giving up, in dollars. */
 const PART = 100;
@@ -37,12 +50,15 @@ function check(name: string, pass: boolean, detail: unknown = "") {
 }
 
 const personal = await import("../src/personal-loan.ts");
+const { playBlend } = await import("./blend.ts");
 // These run alongside, on their own accounts.
 const sale = playDefault();
-const blend = playBlend(check);
+const blend = playBlend(check, factory);
 blend.catch(() => {}); // reported when it's awaited below
 const d = await demo.createDemo((i) => console.log(`${((Date.now() - started) / 1000).toFixed(0)}s`, demo.SETUP_STEPS[i]));
 check("Covenant holds the token's powers", (await read(d.lender, d.fundId, "admin")) === d.guardId);
+check("The factory vouches for the guard", (await read(d.lender, factory, "token_of", address(d.guardId))) === d.fundId);
+check("The guard built the pool", (await read(d.lender, d.guardId, "is_built_here", address(d.poolId))) === true);
 check("The pool is protected", (await read(d.lender, d.guardId, "is_protected", address(d.poolId))) === true);
 
 const [plainLoan, loan] = await Promise.all([demo.borrowPlain(d), demo.borrow(d)]);
@@ -77,7 +93,7 @@ const real = await blend;
 
 if (!failures) save("last-run.json", {
   date: new Date().toISOString().slice(0, 10),
-  contracts: { guard: d.guardId, pool: d.poolId, token: d.fundId, blend: real.contracts.blend, adapter: real.contracts.adapter },
+  contracts: { factory, guard: d.guardId, pool: d.poolId, token: d.fundId, ...real.contracts },
   oldKey: d.oldKey.publicKey(),
   transactions: {
     handover: d.setup.handover,
@@ -92,6 +108,8 @@ if (!failures) save("last-run.json", {
   },
   history: await history(
     [
+      ["Setting up", "The Covenant factory built the guard", d.setup.guard],
+      ["Setting up", "The guard built the lending pool", d.setup.pool],
       ["Setting up", "The company handed its powers to Covenant", d.setup.handover],
       ["Setting up", "The company locked its old key", d.setup.lock],
       ["Without Covenant", "The lender got 1,000 tokens as security", plainLoan.hash],
@@ -162,6 +180,7 @@ function updateReadme() {
   const line = (name: string, path: string, id = "") =>
     `- [${name}](https://stellar.expert/explorer/testnet/${path})${id && ` \`${id}\``}`;
   const links = [
+    line("Covenant factory contract", `contract/${factory}`, factory),
     line("Covenant guard contract", `contract/${d.guardId}`, d.guardId),
     line("Lending pool contract", `contract/${d.poolId}`, d.poolId),
     line("Issuer hands over its powers", `tx/${d.setup.handover}`),

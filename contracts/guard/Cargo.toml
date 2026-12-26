@@ -9,6 +9,10 @@ license.workspace = true
 crate-type = ["cdylib", "rlib"]
 doctest = false
 
+[features]
+# Lets other crates' tests use pools that run as Rust. Never in a build.
+testutils = []
+
 [dependencies]
 soroban-sdk = { workspace = true }
 

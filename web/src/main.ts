@@ -1,5 +1,6 @@
 import "./duel.ts";
 import { byId } from "./dom.ts";
+import factory from "./factory.json";
 import "./record.ts";
 import "./scenes.ts";
 import "./style.css";
@@ -29,7 +30,7 @@ nameTheme();
 /** Pages written as HTML can hold the architecture diagram, drawn in the current theme's colours. */
 async function withDiagram(page: HTMLElement, html: string) {
   const svg = (await import("./pages/architecture.svg?raw")).default;
-  page.innerHTML = html.replace("<!-- diagram -->", svg);
+  page.innerHTML = html.replace("<!-- diagram -->", svg).replaceAll("<!-- factory -->", factory.id);
 }
 
 const PAGES: Record<string, { title: string; load: (page: HTMLElement) => Promise<unknown> }> = {

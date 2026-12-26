@@ -13,13 +13,13 @@ Covenant is a smart contract on Stellar. A token's issuer hands it the token's a
 | **Problem** | Issuers can claw back tokens that secure a loan. The lender is left with an unpaid debt and nothing behind it |
 | **Solution** | A guard contract holds that power. It refuses to touch a loan's tokens unless the lender is repaid in the same transaction |
 | **Works with** | Our own lending pool, and **Blend v2** through an adapter. Blend's contracts are unchanged |
-| **Hard to fool** | The guard keeps its own record of every loan, so a pool can't invent, inflate or hide a debt |
-| **Evidence** | 105 contract tests, 17 website tests, and 25 recorded transactions on Stellar's test network, 9 of them refusals |
+| **Hard to cheat** | The guard builds its own lending pools from fixed code, so a company can't bring in a dishonest one. It also keeps its own record of every loan |
+| **Evidence** | 121 contract tests, 19 website tests, and 26 recorded transactions on Stellar's test network, 9 of them refusals |
 | **Status** | A hackathon prototype on the test network. Not audited, and nobody has committed to using it |
 
 ## See it in 20 seconds
 
-**[Play the live demo](https://covenant-stellar.vercel.app)**. No wallet needed. You're the token company: take the tokens back from two lenders and see what happens to each. Then pick another scene: a borrower who never repays, a pool that lies, or a real Blend pool.
+**[Play the live demo](https://covenant-stellar.vercel.app)**. No wallet needed. You're the token company: take the tokens back from two lenders and see what happens to each. Then pick another scene: a borrower who never repays, a company and a dishonest pool working together, or a real Blend pool.
 
 [![The Covenant home page, with two real transactions: the company tries to take the tokens and is refused, then repays the lender and gets them.](docs/demo.png)](https://covenant-stellar.vercel.app)
 
@@ -30,7 +30,7 @@ Then explore the rest:
 | [Lending](https://covenant-stellar.vercel.app/#/lending) | Take out a loan with a one-click test wallet or your own. Repay it in parts or in full, or try every other ending |
 | [Token check](https://covenant-stellar.vercel.app/#/check) | See whether the company behind any real Stellar token can freeze it or take it back |
 | [Wallet](https://covenant-stellar.vercel.app/#/wallet) | Make a test wallet, or connect Varial (formerly Freighter) on the test network. Shows your transactions |
-| [Proof](https://covenant-stellar.vercel.app/#/proof) | Contract addresses and 25 recorded transactions, checked live by your browser. Also every test result, and what is real or staged |
+| [Proof](https://covenant-stellar.vercel.app/#/proof) | Contract addresses and 26 recorded transactions, checked live by your browser. Also every test result, and what is real or staged |
 | [Judges](https://covenant-stellar.vercel.app/#/judges) | The whole project in 60 seconds, then the hard questions |
 
 There's also a [white paper](https://covenant-stellar.vercel.app/#/paper), [docs with deployment steps](https://covenant-stellar.vercel.app/#/docs), [our own audit](docs/AUDIT.md), [the test report](docs/TESTING.md) and [how the Blend adapter works](docs/BLEND.md).
@@ -39,14 +39,14 @@ There's also a [white paper](https://covenant-stellar.vercel.app/#/paper), [docs
 
 Issuers of regulated tokens keep the power to freeze and claw back balances. They often need it for legal reasons. But a lender who accepts such a token as collateral can lose it overnight.
 
-In October 2026, [RedStone Research](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) counted $3.56 billion of tokenized assets on Stellar, with only $4.2 million (about 0.1%) used as lending collateral. It names clawback as one of the reasons, along with freezing, holder approval and slow redemption. Covenant tackles clawback and freezing, not the other two.
+In October 2026, [RedStone Research](https://www.redstone.finance/research/next-phase-rwa-stellar-2026/) counted $3.56 billion of tokenized assets on Stellar, with only $4.2 million (about 0.1%) used as lending collateral. Of the $1.16 billion issued as classic Stellar assets, 97.8% can be clawed back. The report names clawback as one of the reasons for the low use, along with freezing, holder approval and slow redemption. Covenant tackles clawback and freezing, not the other two.
 
 ## Who would use it
 
 | Who | What they get | What they do |
 | --- | --- | --- |
-| Token issuers | Holders can borrow instead of selling, which is a reason to hold the token | Hand the admin role to the guard, lock the old key, approve pools |
-| Lending protocols | Collateral they would otherwise have to avoid | On Blend v2: deploy the adapter. Elsewhere: add [six small functions](https://covenant-stellar.vercel.app/#/docs) to a pool |
+| Token issuers | Holders can borrow instead of selling, which is a reason to hold the token | Hand the admin role to the guard, lock the old key, have the guard create pools |
+| Lending protocols | Collateral they would otherwise have to avoid | On Blend v2: nothing to write, the guard builds the adapter. Elsewhere: [a small adapter](https://covenant-stellar.vercel.app/#/docs), added to a new version of the guard |
 | Institutional lenders | A repayment rule enforced by code, which they can check on the ledger before lending | Lend through a protected pool |
 | Tokenization platforms | A "loan-ready" option to offer the issuers they serve | Set up the guard when they issue a token |
 
@@ -71,15 +71,16 @@ Open the address it prints. **Play the demo** instantly replays a real recorded 
 From the latest recorded run ([all links](web/src/last-run.json)):
 
 <!-- links:start -->
-- [Covenant guard contract](https://stellar.expert/explorer/testnet/contract/CCHFPWOGWCBJ3JCZ6Z2EMJUHJ3TAPQZ3HIMESGNO2H7YVIIFEQXPDJDA) `CCHFPWOGWCBJ3JCZ6Z2EMJUHJ3TAPQZ3HIMESGNO2H7YVIIFEQXPDJDA`
-- [Lending pool contract](https://stellar.expert/explorer/testnet/contract/CAGUOBWDVO3J4BXA644RPO5OQZZ2CFRBQI5MZK7563EDV44EGYQTUWKR) `CAGUOBWDVO3J4BXA644RPO5OQZZ2CFRBQI5MZK7563EDV44EGYQTUWKR`
-- [Issuer hands over its powers](https://stellar.expert/explorer/testnet/tx/b9ed2b50850855eba4809bfb7e06812302832fe75068e19b85fd1816ab8b0cdf)
-- [Issuer locks its old key](https://stellar.expert/explorer/testnet/tx/ba72adaa8618ceef53f0c7065e8ac5fe2a5501a500d093f2e394f42ad4c5b955)
-- [Without Covenant: collateral seized](https://stellar.expert/explorer/testnet/tx/484893cd4e32ae36e6b6144f1f009c933e641b6025b6e89df5a312e4fd08c27e)
-- [With Covenant: seizure refused](https://stellar.expert/explorer/testnet/tx/54be02c8dce249c63e8ce83254edf4f670edf0e98ae6323b0077e959c900b7be)
-- [With Covenant: repaid, then seized](https://stellar.expert/explorer/testnet/tx/a7abffa5148a4096d3804fbd08ef1f5099e7f99fba643ce32ed03e0f24bd13a8)
-- [Borrower never repays: a buyer pays the lender](https://stellar.expert/explorer/testnet/tx/b8fd1f056277075523ee57536b903048552c5a301046ed17c84a216773116eca)
-- [Real Blend v2 pool: repaid, then seized](https://stellar.expert/explorer/testnet/tx/e8c9239fbf53e8b2bc5454bed31d7dcc72bc27668ec14a53f4dd4458e82e823e)
+- [Covenant factory contract](https://stellar.expert/explorer/testnet/contract/CDWA4UTGDGFNXVQ4VUEBGZ3YJKOZBVBZKLG7PBVH6Z5SYNJMOG2WBVSG) `CDWA4UTGDGFNXVQ4VUEBGZ3YJKOZBVBZKLG7PBVH6Z5SYNJMOG2WBVSG`
+- [Covenant guard contract](https://stellar.expert/explorer/testnet/contract/CBXE33IQQATQM7BHUJ7LU5YYHTCZT56HOXBHA3FQ7ZGURLC6G4NRUTKK) `CBXE33IQQATQM7BHUJ7LU5YYHTCZT56HOXBHA3FQ7ZGURLC6G4NRUTKK`
+- [Lending pool contract](https://stellar.expert/explorer/testnet/contract/CBGZEARUTQZEBAJAAHOURX73ABNZVVKCDDLIBY7EMSI5KR3O5HDUM3LI) `CBGZEARUTQZEBAJAAHOURX73ABNZVVKCDDLIBY7EMSI5KR3O5HDUM3LI`
+- [Issuer hands over its powers](https://stellar.expert/explorer/testnet/tx/0081266f656a258ed7744bffe5687a9e7320eb8aa14da20cb4d356bc084c1489)
+- [Issuer locks its old key](https://stellar.expert/explorer/testnet/tx/ee276217cfe4a6adbf96a6081473e7bc3a8f5878bec3661788f2cc7772383b4c)
+- [Without Covenant: collateral seized](https://stellar.expert/explorer/testnet/tx/5c8b42625a59bb70d9cee07d03c8d6020e399bbe53318b29aa2c4e2cfbc32fb0)
+- [With Covenant: seizure refused](https://stellar.expert/explorer/testnet/tx/31cb06e9c21896ba28679846570054fc37f50a76210da6c6c118403fe5820e25)
+- [With Covenant: repaid, then seized](https://stellar.expert/explorer/testnet/tx/faca4ff08bf7d66205d198f01ad53172f3463a27b419628e04951f374c9d67e3)
+- [Borrower never repays: a buyer pays the lender](https://stellar.expert/explorer/testnet/tx/c33ca69093440510891033b3ab6d14edbdc39da9aef1b1ae023da3b449b4af95)
+- [Real Blend v2 pool: repaid, then seized](https://stellar.expert/explorer/testnet/tx/9f0487ff01b18d6ab04aad76bc163b282e312b7ef4d68d4dfcb41b2ac6b766bc)
 <!-- links:end -->
 
 The refused seizure is a real failed transaction. Wallets normally stop at simulation and leave no trace, so the demo sends it anyway to give you something to check.
@@ -90,7 +91,8 @@ The refused seizure is a real failed transaction. Wallets normally stop at simul
 
 | Contract | Job |
 | --- | --- |
-| [`guard`](contracts/guard/src/lib.rs) | Holds the token's admin powers and enforces the rule |
+| [`factory`](contracts/factory/src/lib.rs) | Builds every guard, so lenders can tell a genuine one from a look-alike |
+| [`guard`](contracts/guard/src/lib.rs) | Holds the token's admin powers, enforces the rule, and builds the pools |
 | [`pool`](contracts/pool/src/lib.rs) | A small lending pool that only lends when the guard is in control |
 | [`blend-adapter`](contracts/blend-adapter/src/lib.rs) | Connects a Blend v2 pool to the guard. [How it works](docs/BLEND.md) |
 | [`blend-account`](contracts/blend-account/src/lib.rs) | Owns one borrower's position in Blend, and obeys the adapter only |
@@ -130,6 +132,7 @@ Everything from `repay_and_seize` down is one transaction. If any step fails, no
 | `repay_and_seize` | Checks the debt against its own record, repays it, checks the lender got the money, then seizes. All or nothing, with a cap on what the issuer pays |
 | `change_issuer` | Moves the issuer's role to a new key. Both keys must sign |
 | `set_frozen` | Any ordinary wallet. Refused for a protected pool |
+| `create_pool`, `create_blend_adapter` | Builds a pool from fixed code. The issuer picks the lender and the terms, never the code |
 | `close_pool`, `remove_pool` | Stops new loans at once. Protection ends only when every loan is closed |
 | `propose_exit`, `finish_exit` | Moves the powers elsewhere, after public notice and with no loans open |
 
@@ -137,11 +140,11 @@ Everything from `repay_and_seize` down is one transaction. If any step fails, no
 
 ### 1. How does the contract enforce repayment?
 
-The token's admin role belongs to the guard, so only the guard can claw back tokens that a pool holds. Its `seize` function refuses any approved pool. The other route, `repay_and_seize`, does three things in one transaction: it pays the borrower's whole debt from the issuer's account and checks that the money reached the lender, has the pool release the collateral, then claws it back. If any part fails, all of it is undone.
+The token's admin role belongs to the guard, so only the guard can claw back tokens that a pool holds. Its `seize` function refuses any protected pool. The other route, `repay_and_seize`, does three things in one transaction: it pays the borrower's whole debt from the issuer's account and checks that the money reached the lender, has the pool release the collateral, then claws it back. If any part fails, all of it is undone.
 
 ### 2. Can an issuer bypass Covenant?
 
-Not for collateral in an approved pool, as long as the pool's own code is sound. We looked for ways around it:
+Not for collateral in a pool that the guard built. We looked for ways around it:
 
 | Attempt | Result |
 | --- | --- |
@@ -151,6 +154,8 @@ Not for collateral in an approved pool, as long as the pool's own code is sound.
 | Remove the pool, or leave Covenant, during a loan | The guard refuses until every loan is closed |
 | Empty a pool, remove it, take leftover tokens, then bring it back | Worked in our first version, and we [fixed it](docs/AUDIT.md#1-a-returning-pool-could-lend-with-collateral-missing). The pool won't lend until it holds every token it has recorded |
 | Change the guard's code | It has no upgrade function |
+| Bring in a dishonest pool | The guard only accepts pools it built itself. See [question 4](#4-what-if-the-lending-pool-is-malicious) |
+| Deploy a look-alike guard | Possible, so lenders should ask the factory: `token_of` answers for genuine guards only |
 
 What the issuer can still do is listed under [Limits](#limits).
 
@@ -162,20 +167,22 @@ This depends on a buyer turning up. If none does, the lender can call `claim_def
 
 ### 4. What if the lending pool is malicious?
 
-The guard doesn't take a pool's word for it. It keeps its own record of every loan, which the borrower has to sign.
+It can't get in, even if the issuer wants it to.
 
-| What a bad pool tries | Result |
+A pool holds the lender's money and the borrower's tokens. If its code is dishonest, it can give both away, and an issuer could write such a pool itself. So the guard builds every pool from code that's fixed inside it, and accepts no other. The issuer picks the lender and the terms, never the code.
+
+| What an issuer and a dishonest pool try together | Result |
 | --- | --- |
-| Charge the issuer for a loan nobody took | Refused: there's no such record |
-| Claim a debt bigger than the loan and the agreed interest | Refused |
-| Hide a debt, so the issuer can take the tokens for free | Refused: the record says it's still owed |
-| Keep the repayment | Refused: the guard measures the lender's balance |
-| Swap its code after it was approved | It can't open or close loans any more. Its tokens stay protected |
-| Reach another pool's tokens or loans | Not possible |
+| Approve the dishonest pool | Refused: the guard didn't build it |
+| Give it an exact copy of the honest pool's code, then approve it | Refused: the guard remembers what it built |
+| Settle a loan through it without approval | Refused |
+| Take the tokens directly | Refused |
 
-The first three and the code swap are also recorded on the test network. The other two run in the contract tests.
+All four are recorded on the test network. The second one matters because a contract can plant false records first and switch to honest code later, so comparing code isn't enough.
 
-**What's left.** Some code has to say that a loan was repaid, and that code is the pool. So a dishonest pool and the issuer, working together, can still release that pool's own tokens. Read a pool's code before you lend through it. The guard shows the hash of the code it approved. A bad pool can also refuse to cooperate, which blocks a seizure and keeps the issuer from leaving while that pool has loans.
+**A second line of defence.** The guard also writes down every loan, which the borrower has to sign. If a dishonest pool ever got in, the guard would still refuse a debt that's invented, inflated or hidden, and a repayment that didn't reach the lender. The contract tests let one in on purpose to check this.
+
+**What's left.** On Blend, the lenders' money sits in Blend's own pool, so you trust whoever runs that pool and its price feed. The adapter only accepts Blend's official code, but it can't see what a contract ran before. Use pools that Blend itself lists.
 
 ### 5. How does this fit with Stellar's own clawback?
 
@@ -184,27 +191,28 @@ Covenant uses it, and doesn't change or replace it. Stellar lets an asset's cont
 ## Tests
 
 ```sh
-cargo test                       # 105 contract tests, 16 of them against the real Blend contracts
-cd web && npm test               # 17 website tests
+cargo test                       # 121 contract tests, 21 of them against the real Blend contracts
+cd web && npm test               # 19 website tests
 npm run testnet                  # full scenario on the live test network, about five minutes
 ```
 
 `npm run testnet` uploads the contracts, deploys a real Blend pool, plays every scene of the demo, checks every balance and confirms the refusal on a public server. If everything passes, it saves the run for the website's replay and updates the links above.
 
-One test plays 3,000 random actions and checks after each that no open loan has lost its collateral. We also broke 35 safety rules one at a time. The tests notice 34, and a second check covers the other one. [The test report](docs/TESTING.md) has the results and what isn't covered.
+One test plays 3,000 random actions and checks after each that no open loan has lost its collateral. We also broke 44 safety rules one at a time. The tests notice 43, and a second check covers the other one. [The test report](docs/TESTING.md) has the results and what isn't covered.
 
 ## Deploying
 
 The [docs](https://covenant-stellar.vercel.app/#/docs) have the commands, in the order they must run. For Blend, see [Setting it up](docs/BLEND.md#setting-it-up).
 
-To rebuild the contracts, use [Stellar CLI](https://github.com/stellar/stellar-cli) 30 or newer: `stellar contract build --out-dir wasm`
+To rebuild the contracts, use [Stellar CLI](https://github.com/stellar/stellar-cli) 30 or newer: `cd web && npm run build:contracts`. It compiles them in order, because each builder contains the code hash of what it builds.
 
 ## Limits
 
 This is a hackathon prototype. It has not been audited.
 
-- **Trusting the pool.** The guard checks what a pool claims, but approved code can still close its own loans early. See [question 4](#4-what-if-the-lending-pool-is-malicious).
-- **Blend.** Loans must go through the adapter. More limits are in [BLEND.md](docs/BLEND.md#known-limits).
+- **Only our pools.** The guard can build our own pool and our Blend adapter. Anything else needs a new version of the guard. That's the price of keeping dishonest pools out.
+- **Checking the guard.** Lenders should ask the factory whether it built the guard they're using.
+- **Blend.** Loans must go through the adapter, and you trust whoever runs the Blend pool and its price feed. Covenant can't stop them from harming that pool's lenders. More limits are in [BLEND.md](docs/BLEND.md#known-limits).
 - **Trusting the issuer.** The issuer can still mint new tokens, which can lower their value, and it isn't required to redeem them. It can also freeze or seize tokens in a lender's own wallet, including collateral the lender kept after a default.
 - **Trusting the dollars.** Whoever issues the money being lent may be able to freeze it or claw it back. Covenant only protects the collateral.
 - **Stray tokens.** Tokens sent straight to a pool, without a loan, are stuck while the pool is protected.

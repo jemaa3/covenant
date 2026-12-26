@@ -1,5 +1,5 @@
 <h1>White paper</h1>
-<p class="lead">Covenant: making a token company's clawback safe for lenders. Version 2, December 2026.</p>
+<p class="lead">Covenant: making a token company's clawback safe for lenders. Version 3, December 2026.</p>
 <p class="no-print"><button type="button" class="quiet small" onclick="print()">Print or save as PDF</button></p>
 
 <h2>Summary</h2>
@@ -12,7 +12,7 @@
 
 <h2>2. The design</h2>
 <p>Every Stellar asset has a built-in contract with an admin. The admin can create tokens, freeze holders and take tokens back. The role can be moved to another contract. Covenant's <b>guard</b> is a contract made to hold it.</p>
-<p>The company hands the role to the guard, then locks its original key. The guard keeps a list of approved lending pools and follows these rules:</p>
+<p>A public factory contract builds the guard, so lenders can tell a genuine one from a look-alike. The company hands the role to the guard, then locks its original key. The guard builds the lending pools and follows these rules:</p>
 <ul>
   <li><b>Ordinary wallets.</b> The company can freeze them and take tokens back, as before.</li>
   <li><b>Approved pools.</b> A direct seizure or freeze is refused.</li>
@@ -20,9 +20,10 @@
   <li><b>Leaving.</b> The company can move its powers elsewhere only after public notice and once no loan is open. New loans stop as soon as notice is given.</li>
 </ul>
 
-<h2>3. Pools that lie</h2>
-<p>A guard that believes whatever a pool says is only as honest as the pool. So the guard keeps its own record. When a loan opens, the pool reports it and the borrower signs for it. When the company settles, the debt has to be at least what's recorded, and at most that plus the interest the company agreed to. The guard also remembers the code each pool ran when it was approved, and stops new loans if it changes.</p>
-<p>This doesn't remove all trust. Approved code can still close its own loans early.</p>
+<h2>3. Dishonest pools</h2>
+<p>A pool holds the lender's money and the borrower's tokens. If its code is dishonest, it can give both away, and no outside check can stop it. A company could even write such a pool itself. So the guard accepts no pool from outside. It builds each one from code that's fixed inside the guard, and remembers which ones it built. Comparing code isn't enough: a contract can plant false records first, and switch to honest code later.</p>
+<p>The cost is that a new kind of pool needs a new version of the guard.</p>
+<p>There's a second line of defence. The guard keeps its own record. When a loan opens, the pool reports it and the borrower signs for it. When the company settles, the debt has to be at least what's recorded, and at most that plus the interest the company agreed to.</p>
 
 <h2>4. Working with Blend</h2>
 <p>Blend v2 only changes a loan when its owner signs, and a guard can't sign for a borrower. So a small adapter opens one account contract for each borrower. That account owns the position in Blend, and answers only to the adapter. The adapter lets the borrower use the loan as usual, and lets the guard repay it. Blend's code stays the same, and its liquidations keep working.</p>
@@ -42,8 +43,10 @@
     <tr><td>Change the guard's code</td><td>It has no upgrade function.</td></tr>
     <tr><td>A pool invents, inflates or hides a debt</td><td>Refused. It doesn't match the guard's record.</td></tr>
     <tr><td>A pool keeps the repayment</td><td>Refused. The guard counts what reached the lender.</td></tr>
-    <tr><td>A pool changes its code after approval</td><td>It can't lend any more, and its loans stay protected.</td></tr>
-    <tr><td>A company and an approved pool work together</td><td>Possible. The pool can close its own loans early. Lenders and borrowers must read the pool's code.</td></tr>
+    <tr><td>A dishonest pool copies the honest pool's code</td><td>Refused. The guard didn't build it.</td></tr>
+    <tr><td>A company and a dishonest pool work together</td><td>Refused. The company can't approve a pool that the guard didn't build.</td></tr>
+    <tr><td>A company deploys a look-alike guard</td><td>Possible. Lenders should ask the factory whether it built the guard.</td></tr>
+    <tr><td>Whoever runs a Blend pool is dishonest</td><td>Possible. A false price can harm its lenders, as in any Blend pool.</td></tr>
     <tr><td>Create many new tokens</td><td>Possible. It can lower the token's value. Covenant doesn't prevent it.</td></tr>
   </tbody>
 </table></div>

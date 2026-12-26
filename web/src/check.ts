@@ -1,8 +1,9 @@
 /** Token check: can the company behind a Stellar token freeze it or take it back? Read-only. */
 import { Asset, Networks, StrKey } from "@stellar/stellar-sdk";
 import { button, element, link, short } from "./dom.ts";
+import factory from "./factory.json";
 import lastRun from "./last-run.json";
-import { contractFacts, getJson, isLocked, type Account, type ContractFacts } from "./ledger.ts";
+import { builtBy, contractFacts, getJson, isLocked, type Account, type ContractFacts } from "./ledger.ts";
 import wasm from "./wasm-hashes.json";
 
 interface Network {
@@ -49,8 +50,10 @@ export interface Report {
   record: AssetRecord;
   issuer: Account;
   contract: ContractFacts | null;
-  /** The admin is a contract with exactly Covenant's code. */
+  /** The admin is a guard that our factory built. */
   covenant: boolean;
+  /** It has Covenant's code, but our factory didn't build it. */
+  lookalike: boolean;
   adminIsContract: boolean;
 }
 
@@ -64,14 +67,18 @@ async function inspect(code: string, issuerId: string, net: Network): Promise<Re
   if (!record || !issuer) return null;
   const adminIsContract = Boolean(contract?.admin?.startsWith("C"));
   const guard = adminIsContract ? await contractFacts(net.rpc, contract!.admin!) : null;
-  return { record, issuer, contract, adminIsContract, covenant: guard?.codeHash === wasm.guard };
+  const sameCode = guard?.codeHash === wasm.guard;
+  // The code alone proves nothing: a contract can plant false records and then switch to it.
+  const covenant = sameCode && (await builtBy(net.rpc, factory.id, "Guard", contract!.admin!));
+  return { record, issuer, contract, adminIsContract, covenant, lookalike: sameCode && !covenant };
 }
 
 type Mood = "good" | "bad" | "";
 
-function verdict({ record: { flags }, covenant, adminIsContract }: Report): [string, string, Mood] {
+function verdict({ record: { flags }, covenant, lookalike, adminIsContract }: Report): [string, string, Mood] {
   if (flags.auth_clawback_enabled) {
-    if (covenant) return ["Protected by Covenant", "The company can take tokens back, but not from an approved lending pool unless it repays the lender first.", "good"];
+    if (covenant) return ["Protected by Covenant", "The company can take tokens back, but not from a protected lending pool unless it repays the lender first.", "good"];
+    if (lookalike) return ["Looks like Covenant, but isn't", "It copies Covenant's code, but our factory didn't build it. False records could be hidden inside, so don't rely on it.", "bad"];
     if (adminIsContract) return ["Depends on another contract", "For tokens in a lending pool, a contract we don't recognise decides when they can be taken back. Read its rules before you lend.", ""];
     return ["The company can take these back", "That includes tokens in a lending pool. Nothing makes it repay the lender first.", "bad"];
   }

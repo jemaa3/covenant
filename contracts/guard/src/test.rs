@@ -54,6 +54,7 @@ fn world(interest_bps: u32) -> World {
     };
     let pool_id = env.register(Pool, (&lender, &guard_id, &fund_id, &usd_id, terms));
     let pool = PoolClient::new(&env, &pool_id);
+    crate::pretend_built(&env, &guard_id, &pool_id);
     guard.approve_pool(&pool_id, &MAX_RATE);
     guard.mint(&borrower, &(1_500 * ONE));
     let mint = StellarAssetClient::new(&env, &usd_id);
@@ -73,6 +74,12 @@ fn world(interest_bps: u32) -> World {
     }
 }
 
+/// Approves a pool that runs as Rust, as if the guard had built it.
+fn adopt(w: &World, pool: &Address, max_rate: u32) {
+    crate::pretend_built(&w.env, &w.guard.address, pool);
+    w.guard.approve_pool(pool, &max_rate);
+}
+
 fn wait(w: &World, secs: u64) {
     w.env.ledger().with_mut(|l| l.timestamp += secs);
 }
@@ -85,6 +92,7 @@ macro_rules! refused {
 
 // After the macro, so they can use it.
 mod attacks;
+mod built_here;
 mod liars;
 mod loans;
 mod part_payments;
@@ -441,5 +449,8 @@ fn a_returning_pool_cannot_lend_with_missing_collateral() {
 fn only_a_working_pool_can_be_approved() {
     let w = world(0);
     let wallet = Address::generate(&w.env);
-    assert!(w.guard.try_approve_pool(&wallet, &MAX_RATE).is_err());
+    refused!(
+        w.guard.try_approve_pool(&wallet, &MAX_RATE),
+        Error::NotBuiltHere
+    );
 }

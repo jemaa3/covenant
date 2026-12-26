@@ -349,6 +349,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "covenant-factory"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
 name = "covenant-guard"
 version = "0.1.0"
 dependencies = [

@@ -5,7 +5,11 @@
 //! approved lending pool can only be seized by repaying the lender in the same
 //! transaction.
 //!
-//! The guard keeps its own record of every loan. A pool can't invent, inflate
+//! The guard builds every pool itself, from code whose hashes are fixed below.
+//! An issuer can't bring in a dishonest pool and work together with it against
+//! a lender, because no other pool can ever be approved.
+//!
+//! The guard also keeps its own record of every loan. A pool can't invent, inflate
 //! or hide a debt when the issuer settles, and it can't change its code
 //! unnoticed.
 #![no_std]
@@ -14,8 +18,15 @@ use soroban_sdk::{
     contract, contractclient, contracterror, contractevent, contractimpl, contracttype,
     panic_with_error,
     token::{StellarAssetClient, TokenClient},
-    Address, BytesN, Env, Executable, Map,
+    Address, BytesN, ContractExecutable, Env, Executable, Map,
 };
+
+/// Our lending pool. It has no upgrade function.
+pub const POOL_CODE: [u8; 32] =
+    hash("ab6b985fac450e336c5fff141ae01e102c15381c8daf013bef674b2ac273553f");
+/// Our adapter for Blend v2 pools. It has no upgrade function either.
+pub const ADAPTER_CODE: [u8; 32] =
+    hash("ba00fff61084506c938c3568e34d85af5497b0d6c88753f91c4ac8b3e46ebc5e");
 
 /// Upper bound on registered pools, so every check has a bounded cost.
 pub const MAX_POOLS: u32 = 10;
@@ -29,15 +40,13 @@ const TTL_THRESHOLD: u32 = 30 * DAY_IN_LEDGERS;
 const TTL_EXTEND_TO: u32 = 90 * DAY_IN_LEDGERS;
 
 /// What the guard needs from a lending pool, or from an adapter in front of
-/// one. The issuer should review a pool's code before approving it.
+/// one.
 ///
 /// A pool must call `open_loan` when it lends and `record_payment` when a loan
 /// shrinks or closes, except inside `settle`: the guard updates its own record
 /// there, and Soroban doesn't let a contract be called back while it's running.
 #[contractclient(name = "PoolClient")]
 pub trait PledgePool {
-    /// The guard this pool answers to.
-    fn guard(env: Env) -> Address;
     /// Where the pledged tokens and the lenders' money are kept.
     fn vault(env: Env) -> Address;
     /// The token that is lent.
@@ -73,8 +82,6 @@ pub enum Error {
     InvalidAmount = 11,
     /// The pool took the repayment but still reports a debt.
     DebtNotCleared = 12,
-    /// The pool answers to a different guard.
-    WrongGuard = 13,
     /// The pool's code is not the code the issuer approved.
     PoolCodeChanged = 14,
     LoanAlreadyRecorded = 15,
@@ -87,6 +94,18 @@ pub enum Error {
     /// The repayment didn't reach the place where lenders' money is kept.
     LenderNotPaid = 19,
     NoLoanRecorded = 20,
+    /// This guard didn't build the pool, so its code can't be trusted.
+    NotBuiltHere = 21,
+}
+
+/// The terms of a `covenant-pool`, which checks them. It explains each one.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Terms {
+    pub price: i128,
+    pub max_ltv_bps: u32,
+    pub interest_bps: u32,
+    pub term_secs: u64,
 }
 
 #[contracttype]
@@ -106,7 +125,7 @@ pub struct PoolInfo {
     pub open: bool,
     /// Loans recorded and not yet closed.
     pub loans: u32,
-    /// Hash of the code the issuer approved.
+    /// Hash of the code it was built from.
     pub code: BytesN<32>,
     /// Where the pledged tokens and the lenders' money are kept. The pool
     /// itself, or the lending protocol behind an adapter.
@@ -134,6 +153,10 @@ enum Key {
     /// Pool address -> `PoolInfo`.
     Pools,
     Exit,
+    /// Present for every pool this guard built.
+    Built(Address),
+    /// How many it built.
+    BuiltCount,
     /// (pool, borrower) -> `LoanRecord`.
     Loan(Address, Address),
 }
@@ -302,44 +325,62 @@ impl Guard {
 
     // --- Pools ---------------------------------------------------------------
 
-    /// Starts protecting a pool. Its code, its vault and its money token are
-    /// fixed from here on. An address that isn't a pool for this guard is
-    /// refused.
+    /// Builds a lending pool for `lender` and starts protecting it. Its code, its
+    /// guard and its token are fixed here, so the issuer only chooses the lender,
+    /// the money and the terms. The lender should read those before funding it.
     ///
     /// `max_interest_bps` is the highest yearly interest the issuer agrees to
     /// pay when it settles a loan. Above it the tokens can't be seized until
     /// the borrower repays, so lenders should check that it's high enough.
+    pub fn create_pool(
+        env: Env,
+        lender: Address,
+        cash: Address,
+        terms: Terms,
+        max_interest_bps: u32,
+    ) -> Address {
+        issuer_only(&env);
+        let args = (
+            lender,
+            env.current_contract_address(),
+            Self::token(env.clone()),
+            cash,
+            terms,
+        );
+        let pool = build(&env, &POOL_CODE, args);
+        protect(&env, &pool, max_interest_bps);
+        pool
+    }
+
+    /// Builds an adapter in front of a Blend v2 pool and starts protecting both.
+    /// `max_interest_bps` works as in `create_pool`.
+    pub fn create_blend_adapter(
+        env: Env,
+        blend: Address,
+        cash: Address,
+        max_interest_bps: u32,
+    ) -> Address {
+        issuer_only(&env);
+        let args = (
+            env.current_contract_address(),
+            blend,
+            Self::token(env.clone()),
+            cash,
+        );
+        let adapter = build(&env, &ADAPTER_CODE, args);
+        protect(&env, &adapter, max_interest_bps);
+        adapter
+    }
+
+    /// Protects a pool again after `remove_pool`. A pool that this guard didn't
+    /// build is refused, whatever the issuer wants. Matching code isn't enough:
+    /// a contract can plant false records first and switch to that code later.
     pub fn approve_pool(env: Env, pool: Address, max_interest_bps: u32) {
         issuer_only(&env);
-        let mut all = pools(&env);
-        if all.contains_key(pool.clone()) {
-            panic_with_error!(&env, Error::PoolAlreadyApproved);
+        if !Self::is_built_here(env.clone(), pool.clone()) {
+            panic_with_error!(&env, Error::NotBuiltHere);
         }
-        if all.len() >= MAX_POOLS {
-            panic_with_error!(&env, Error::TooManyPools);
-        }
-        let client = PoolClient::new(&env, &pool);
-        // A pool can only lend through its guard, so a pool that names this one
-        // has no loans we don't know about.
-        if client.guard() != env.current_contract_address() {
-            panic_with_error!(&env, Error::WrongGuard);
-        }
-        let Some(code) = code_of(&pool) else {
-            panic_with_error!(&env, Error::PoolCodeChanged)
-        };
-        all.set(
-            pool.clone(),
-            PoolInfo {
-                open: true,
-                loans: 0,
-                code,
-                vault: client.vault(),
-                cash: client.cash(),
-                max_interest_bps,
-            },
-        );
-        save_pools(&env, &all);
-        pool_changed(&env, pool, true, true);
+        protect(&env, &pool, max_interest_bps);
     }
 
     /// Stops new loans. Existing loans stay protected.
@@ -478,6 +519,11 @@ impl Guard {
             .any(|(pool, info)| pool == holder || info.vault == holder)
     }
 
+    /// Whether this guard built `pool`.
+    pub fn is_built_here(env: Env, pool: Address) -> bool {
+        env.storage().persistent().has(&Key::Built(pool))
+    }
+
     pub fn pool(env: Env, pool: Address) -> Option<PoolInfo> {
         pools(&env).get(pool)
     }
@@ -537,6 +583,91 @@ fn code_of(contract: &Address) -> Option<BytesN<32>> {
         Some(Executable::Wasm(hash)) => Some(hash),
         _ => None,
     }
+}
+
+/// Deploys a pool from fixed code. A new contract starts with empty storage, so
+/// nothing can be planted in it.
+fn build<A>(env: &Env, code: &[u8; 32], args: A) -> Address
+where
+    A: soroban_sdk::ConstructorArgs,
+{
+    let s = env.storage().instance();
+    let count: u32 = s.get(&Key::BuiltCount).unwrap_or(0) + 1;
+    s.set(&Key::BuiltCount, &count);
+    let mut salt = [0; 32];
+    salt[..4].copy_from_slice(&count.to_be_bytes());
+    let pool = env
+        .deployer()
+        .with_current_contract(BytesN::from_array(env, &salt))
+        .deploy_contract(
+            ContractExecutable::Wasm(BytesN::from_array(env, code)),
+            args,
+        );
+    remember(env, &pool);
+    pool
+}
+
+fn remember(env: &Env, pool: &Address) {
+    let s = env.storage().persistent();
+    let key = Key::Built(pool.clone());
+    s.set(&key, &());
+    s.extend_ttl(&key, TTL_THRESHOLD, TTL_EXTEND_TO);
+}
+
+/// Starts protecting a pool that this guard built. Its vault and its money
+/// token are fixed from here on.
+fn protect(env: &Env, pool: &Address, max_interest_bps: u32) {
+    let mut all = pools(env);
+    if all.contains_key(pool.clone()) {
+        panic_with_error!(env, Error::PoolAlreadyApproved);
+    }
+    if all.len() >= MAX_POOLS {
+        panic_with_error!(env, Error::TooManyPools);
+    }
+    let Some(code) = code_of(pool) else {
+        panic_with_error!(env, Error::NotBuiltHere)
+    };
+    let client = PoolClient::new(env, pool);
+    all.set(
+        pool.clone(),
+        PoolInfo {
+            open: true,
+            loans: 0,
+            code,
+            vault: client.vault(),
+            cash: client.cash(),
+            max_interest_bps,
+        },
+    );
+    save_pools(env, &all);
+    pool_changed(env, pool.clone(), true, true);
+}
+
+/// For tests only: treats a pool that runs as Rust as if `guard` had built it.
+/// The dishonest pool gets in this way too, to test the guard's other checks.
+#[cfg(any(test, feature = "testutils"))]
+pub fn pretend_built(env: &Env, guard: &Address, pool: &Address) {
+    env.as_contract(guard, || remember(env, pool));
+}
+
+/// Reads a SHA-256 hash written as 64 hex digits, while compiling.
+const fn hash(hex: &str) -> [u8; 32] {
+    const fn digit(c: u8) -> u8 {
+        match c {
+            b'0'..=b'9' => c - b'0',
+            b'a'..=b'f' => c - b'a' + 10,
+            _ => panic!("not a hex digit"),
+        }
+    }
+    let s = hex.as_bytes();
+    assert!(s.len() == 64);
+    let mut out = [0; 32];
+    let mut i = 0;
+    while i < 32 {
+        out[i] = digit(s[2 * i]) * 16 + digit(s[2 * i + 1]);
+        i += 1;
+    }
+    out
 }
 
 fn find_loan(env: &Env, pool: &Address, borrower: &Address) -> Option<LoanRecord> {

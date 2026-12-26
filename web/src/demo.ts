@@ -8,7 +8,6 @@
  * Every key is random, lives in memory only and controls test money.
  */
 import {
-  Address,
   Asset,
   AuthClawbackEnabledFlag,
   AuthRevocableFlag,
@@ -16,8 +15,8 @@ import {
   Operation,
   nativeToScVal,
   scValToNative,
-  xdr,
 } from "@stellar/stellar-sdk";
+import factory from "./factory.json" with { type: "json" };
 import wasm from "./wasm-hashes.json" with { type: "json" };
 import {
   PASSPHRASE,
@@ -29,7 +28,6 @@ import {
   classicBalance,
   classicRefused,
   contractKeys,
-  fromHex,
   fundFromFaucet,
   read,
   soroban,
@@ -61,7 +59,7 @@ export interface Market {
   usdId: string;
   guardId: string;
   poolId: string;
-  setup: { handover: string; lock: string };
+  setup: { guard: string; pool: string; handover: string; lock: string };
 }
 
 export interface Demo extends Market {
@@ -88,7 +86,7 @@ export type Progress = (step: number) => void;
 export const SETUP_STEPS = [
   "Opening five test accounts",
   "Issuing the tokens and test dollars",
-  "Deploying Covenant and the lending pool",
+  "Building Covenant and the lending pool",
   "Handing the company's powers to Covenant",
   "Locking the company's old key",
 ] as const;
@@ -154,11 +152,15 @@ export async function openMarket(keys: MarketKeys, termSecs: number, progress: P
   const [, , guard] = await Promise.all([
     soroban(oldKey, Operation.createStellarAssetContract({ asset: fund })),
     soroban(bank, Operation.createStellarAssetContract({ asset: usd })),
-    deploy(company, wasm.guard, [
+    // The factory builds it from fixed code, so a lender can tell that it's genuine.
+    call(
+      company,
+      factory.id,
+      "create_guard",
       address(company.publicKey()),
       address(fundId),
       nativeToScVal(NOTICE_SECS, { type: "u64" }),
-    ]),
+    ),
   ]);
   const terms = nativeToScVal(
     { price: 10_000_000n, max_ltv_bps: 7_000, interest_bps: 800, term_secs: termSecs },
@@ -174,19 +176,19 @@ export async function openMarket(keys: MarketKeys, termSecs: number, progress: P
 
   // The powers must move before the old key is locked. The other way round
   // would leave them stuck with a key nobody can use.
-  const guardId = guard.id;
+  const guardId = created(guard);
   const [pool, handover] = await Promise.all([
-    deploy(lender, wasm.pool, [address(lender.publicKey()), address(guardId), address(fundId), address(usdId), terms]),
+    // Covenant builds the pool as well. The company only picks the lender and the terms.
+    call(company, guardId, "create_pool", address(lender.publicKey()), address(usdId), terms, MAX_INTEREST),
     call(oldKey, fundId, "set_admin", address(guardId)),
   ]);
 
   progress(3);
-  const poolId = pool.id;
+  const poolId = created(pool);
   const [lock] = await Promise.all([
     classic([oldKey], [
       Operation.setOptions({ masterWeight: 0, lowThreshold: 1, medThreshold: 1, highThreshold: 1 }),
     ]).then((r) => (progress(4), r)),
-    call(company, guardId, "approve_pool", address(poolId), MAX_INTEREST),
     call(lender, poolId, "fund", amount(LOAN)),
   ]);
 
@@ -197,21 +199,12 @@ export async function openMarket(keys: MarketKeys, termSecs: number, progress: P
     usdId,
     guardId,
     poolId,
-    setup: { handover: handover.hash, lock: lock.hash },
+    setup: { guard: guard.hash, pool: pool.hash, handover: handover.hash, lock: lock.hash },
   };
 }
 
-export async function deploy(from: Keypair, wasmHash: string, constructorArgs: xdr.ScVal[]) {
-  const r = await soroban(
-    from,
-    Operation.createCustomContract({
-      address: new Address(from.publicKey()),
-      wasmHash: fromHex(wasmHash),
-      constructorArgs,
-    }),
-  );
-  return { id: scValToNative(r.value!) as string, hash: r.hash };
-}
+/** The address of a contract that a call built. */
+export const created = (r: Receipt) => scValToNative(r.value!) as string;
 
 // --- Without Covenant ---------------------------------------------------------
 
