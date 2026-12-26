@@ -41,11 +41,11 @@
      "passed": true
     },
     {
-     "name": "leaving needs notice and no open loans",
+     "name": "issuer pays interest too",
      "passed": true
     },
     {
-     "name": "issuer pays interest too",
+     "name": "leaving needs notice and no open loans",
      "passed": true
     },
     {
@@ -53,15 +53,19 @@
      "passed": true
     },
     {
-     "name": "a borrower can borrow again after closing a loan",
-     "passed": true
-    },
-    {
      "name": "a borrower without the tokens gets no money",
      "passed": true
     },
     {
+     "name": "a borrower can borrow again after closing a loan",
+     "passed": true
+    },
+    {
      "name": "a failed repayment changes nothing",
+     "passed": true
+    },
+    {
+     "name": "a loan larger than the pool fails cleanly",
      "passed": true
     },
     {
@@ -73,19 +77,15 @@
      "passed": true
     },
     {
-     "name": "a loan larger than the pool fails cleanly",
-     "passed": true
-    },
-    {
      "name": "a loan that is due at once is rejected",
      "passed": true
     },
     {
-     "name": "an overdue loan can still be repaid",
+     "name": "a price of zero is rejected",
      "passed": true
     },
     {
-     "name": "a price of zero is rejected",
+     "name": "an overdue loan can still be repaid",
      "passed": true
     },
     {
@@ -97,7 +97,7 @@
      "passed": true
     },
     {
-     "name": "interest is rounded up in the lenders favour",
+     "name": "lending nothing is rejected",
      "passed": true
     },
     {
@@ -105,7 +105,7 @@
      "passed": true
     },
     {
-     "name": "lending nothing is rejected",
+     "name": "interest is rounded up in the lenders favour",
      "passed": true
     },
     {
@@ -174,15 +174,19 @@
    "area": "Ways around the rule",
    "tests": [
     {
-     "name": "a pool of another guard cannot be approved",
-     "passed": true
-    },
-    {
      "name": "a new issuer key is bound by the same rule",
      "passed": true
     },
     {
+     "name": "a pool of another guard cannot be approved",
+     "passed": true
+    },
+    {
      "name": "a returning issuer cannot lend with missing collateral",
+     "passed": true
+    },
+    {
+     "name": "a stranger cannot settle a loan",
      "passed": true
     },
     {
@@ -191,10 +195,6 @@
     },
     {
      "name": "a stranger cannot release collateral",
-     "passed": true
-    },
-    {
-     "name": "a stranger cannot settle a loan",
      "passed": true
     },
     {
@@ -218,11 +218,11 @@
      "passed": true
     },
     {
-     "name": "known limit collateral claimed by the lender can be seized",
+     "name": "known limit the issuer can mint without limit",
      "passed": true
     },
     {
-     "name": "known limit the issuer can mint without limit",
+     "name": "known limit collateral claimed by the lender can be seized",
      "passed": true
     },
     {
@@ -234,11 +234,11 @@
      "passed": true
     },
     {
-     "name": "the issuer signs for an exact payment",
+     "name": "unknown pools and exits cannot be changed",
      "passed": true
     },
     {
-     "name": "unknown pools and exits cannot be changed",
+     "name": "the issuer signs for an exact payment",
      "passed": true
     },
     {
@@ -255,11 +255,11 @@
      "passed": true
     },
     {
-     "name": "a company and a dishonest pool cannot work together",
+     "name": "a built pool can be removed and approved again",
      "passed": true
     },
     {
-     "name": "a built pool can be removed and approved again",
+     "name": "a company and a dishonest pool cannot work together",
      "passed": true
     },
     {
@@ -291,11 +291,11 @@
      "passed": true
     },
     {
-     "name": "a hidden debt is refused",
+     "name": "a loan cannot be recorded twice",
      "passed": true
     },
     {
-     "name": "a loan cannot be recorded twice",
+     "name": "a hidden debt is refused",
      "passed": true
     },
     {
@@ -315,11 +315,11 @@
      "passed": true
     },
     {
-     "name": "a pool that keeps the debt open is refused",
+     "name": "a record can only go down",
      "passed": true
     },
     {
-     "name": "a record can only go down",
+     "name": "a pool that keeps the debt open is refused",
      "passed": true
     },
     {
@@ -339,11 +339,11 @@
      "passed": true
     },
     {
-     "name": "an invented debt is refused",
+     "name": "an unapproved pool cannot record anything",
      "passed": true
     },
     {
-     "name": "an unapproved pool cannot record anything",
+     "name": "an invented debt is refused",
      "passed": true
     },
     {
@@ -384,11 +384,11 @@
      "passed": true
     },
     {
-     "name": "part payments need the payers signature and money",
+     "name": "loans in two pools are settled separately",
      "passed": true
     },
     {
-     "name": "loans in two pools are settled separately",
+     "name": "part payments need the payers signature and money",
      "passed": true
     },
     {
@@ -418,19 +418,19 @@
      "passed": true
     },
     {
-     "name": "a part payment lowers the debt and the record",
-     "passed": true
-    },
-    {
      "name": "a fake blend is refused",
      "passed": true
     },
     {
-     "name": "a stranger cannot release tokens from blend",
+     "name": "a part payment lowers the debt and the record",
      "passed": true
     },
     {
      "name": "a seizure that fails leaves blend untouched",
+     "passed": true
+    },
+    {
+     "name": "a stranger cannot release tokens from blend",
      "passed": true
     },
     {
@@ -462,11 +462,11 @@
      "passed": true
     },
     {
-     "name": "the adapter says that this is not blend",
+     "name": "settling on blend needs the guard",
      "passed": true
     },
     {
-     "name": "settling on blend needs the guard",
+     "name": "the adapter says that this is not blend",
      "passed": true
     },
     {
@@ -496,14 +496,27 @@
    ]
   },
   {
-   "area": "Building Covenant itself",
+   "area": "Accounts in Blend",
    "tests": [
     {
-     "name": "guards are separate and need the companys signature",
+     "name": "only the adapter can use the account",
      "passed": true
     },
     {
+     "name": "requests reach blend in the accounts own name",
+     "passed": true
+    }
+   ]
+  },
+  {
+   "area": "Building Covenant itself",
+   "tests": [
+    {
      "name": "a guard from elsewhere is not vouched for",
+     "passed": true
+    },
+    {
+     "name": "guards are separate and need the companys signature",
      "passed": true
     },
     {

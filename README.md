@@ -14,7 +14,7 @@ Covenant is a smart contract on Stellar. A token's issuer hands it the token's a
 | **Solution** | A guard contract holds that power. It refuses to touch a loan's tokens unless the lender is repaid in the same transaction |
 | **Works with** | Our own lending pool, and **Blend v2** through an adapter. Blend's contracts are unchanged |
 | **Hard to cheat** | The guard builds its own lending pools from fixed code, so a company can't bring in a dishonest one. It also keeps its own record of every loan |
-| **Evidence** | 121 contract tests, 19 website tests, and 26 recorded transactions on Stellar's test network, 9 of them refusals |
+| **Evidence** | 123 contract tests, 19 website tests, and 26 recorded transactions on Stellar's test network, 9 of them refusals |
 | **Status** | A hackathon prototype on the test network. Not audited, and nobody has committed to using it |
 
 ## See it in 20 seconds
@@ -191,7 +191,7 @@ Covenant uses it, and doesn't change or replace it. Stellar lets an asset's cont
 ## Tests
 
 ```sh
-cargo test                       # 121 contract tests, 21 of them against the real Blend contracts
+cargo test                       # 123 contract tests, 21 of them against the real Blend contracts
 cd web && npm test               # 19 website tests
 npm run testnet                  # full scenario on the live test network, about five minutes
 ```

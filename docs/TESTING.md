@@ -4,7 +4,7 @@ Results from 26 December 2026. Everything here can be repeated.
 
 | Check | Result | Command |
 | --- | --- | --- |
-| Contract tests | **121 passed, 0 failed** | `cargo test` |
+| Contract tests | **123 passed, 0 failed** | `cargo test` |
 | of which against the real Blend v2 contracts | **21 passed, 0 failed** | `cargo test -p covenant-blend-adapter` |
 | Website tests | **19 passed, 0 failed** | `cd web && npm test` |
 | Full scenario on Stellar's test network | **27 checks passed, 0 failed** | `cd web && npm run testnet` |

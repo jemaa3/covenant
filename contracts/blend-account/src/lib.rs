@@ -71,3 +71,6 @@ impl Account {
         );
     }
 }
+
+#[cfg(test)]
+mod test;

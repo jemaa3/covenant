@@ -56,6 +56,9 @@ fn new_guard(w: &World) -> guard::Client<'static> {
 
 #[test]
 fn the_fixed_guard_code_is_the_published_code() {
+    // The hashes are read while compiling. Read one again here, digit by digit.
+    let text = "00ff".repeat(16);
+    assert_eq!(crate::hash(&text)[..4], [0, 255, 0, 255]);
     let env = Env::default();
     let real = env.deployer().upload_contract_wasm(guard::WASM);
     assert_eq!(real.to_array(), GUARD_CODE);

@@ -41,13 +41,13 @@ function contractTests(pkg: string, area?: string): Result[] {
 }
 
 function websiteTests(): Result[] {
-  const out = run(process.execPath, ["--test", "--test-reporter=tap", "tests/"], new URL("web/", root));
+  const out = run(process.execPath, ["--test", "--test-reporter=tap", "tests/*.test.ts"], new URL("web/", root));
   return [...out.matchAll(/^ *(not ok|ok) \d+ - (.+)$/gm)]
     .filter(([, , name]) => !name.endsWith(".test.ts"))
     .map(([, result, name]) => ({ area: "Website", name, passed: result === "ok" }));
 }
 
-const results = [...contractTests("covenant-guard"), ...contractTests("covenant-blend-adapter", "Real Blend v2 contracts"), ...contractTests("covenant-factory", "Building Covenant itself"), ...websiteTests()];
+const results = [...contractTests("covenant-guard"), ...contractTests("covenant-blend-adapter", "Real Blend v2 contracts"), ...contractTests("covenant-blend-account", "Accounts in Blend"), ...contractTests("covenant-factory", "Building Covenant itself"), ...websiteTests()];
 const failed = results.filter((r) => !r.passed);
 console.log(`${results.length - failed.length} passed, ${failed.length} failed`);
 failed.forEach((f) => console.log("FAILED", f.area, "|", f.name));

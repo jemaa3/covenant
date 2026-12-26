@@ -622,6 +622,9 @@ fn only_the_company_can_have_an_adapter_built() {
 
 #[test]
 fn the_fixed_code_is_the_published_code() {
+    // The hashes are read while compiling. Read one again here, digit by digit.
+    let text = "00ff".repeat(16);
+    assert_eq!(crate::hash(&text)[..4], [0, 255, 0, 255]);
     let env = Env::default();
     for (code, wasm) in [
         (crate::BLEND_CODE, blend::WASM),

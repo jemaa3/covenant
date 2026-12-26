@@ -37,6 +37,9 @@ fn dishonest(w: &World) -> BadPoolClient<'static> {
 
 #[test]
 fn the_fixed_code_is_the_published_code() {
+    // The hashes are read while compiling. Read one again here, digit by digit.
+    let text = "00ff".repeat(16);
+    assert_eq!(crate::hash(&text)[..4], [0, 255, 0, 255]);
     let w = world(0);
     for (code, wasm) in [(crate::POOL_CODE, POOL), (crate::ADAPTER_CODE, ADAPTER)] {
         let real = w.env.deployer().upload_contract_wasm(wasm);
